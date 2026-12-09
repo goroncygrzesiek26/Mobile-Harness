@@ -1,4 +1,4 @@
-name: Build Mobile Harness (Online Debug APK)
+name: Build JohnasCode (Online Debug APK)
 
 on:
   push:
@@ -33,6 +33,6 @@ jobs:
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: mobile-harness-online-debug-apk
+          name: johnascode-online-debug-apk
           path: app/build/outputs/apk/online/debug/*.apk
           if-no-files-found: error

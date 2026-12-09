@@ -18,7 +18,7 @@ import javax.crypto.spec.SecretKeySpec
 
 class WrongBackupPasswordException : IOException("Wrong backup password")
 class InvalidBackupException(message: String) : IOException(message)
-class NewerBackupException : IOException("This backup was made by a newer version of Mobile Harness")
+class NewerBackupException : IOException("This backup was made by a newer version of JohnasCode")
 
 data class BackupHeader(val version: Int, val encrypted: Boolean, val salt: ByteArray?, val iterations: Int)
 
@@ -65,7 +65,7 @@ object BackupCrypto {
         try {
             data.readFully(magic)
         } catch (_: EOFException) {
-            throw InvalidBackupException("Not a Mobile Harness backup")
+            throw InvalidBackupException("Not a JohnasCode backup")
         }
         if (!magic.contentEquals(MAGIC)) throw InvalidBackupException("Not a Mobile Harness backup")
         val version = data.readUnsignedByte()

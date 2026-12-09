@@ -94,7 +94,7 @@ object CrashGuard {
         prefs.edit().putString(KEY_CRASH_TIMES, times.joinToString(",")).commit()
         val trace = StringWriter().also { error.printStackTrace(PrintWriter(it)) }.toString()
         val report = buildString {
-            appendLine("Mobile Harness ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}, ${BuildConfig.APP_VARIANT})")
+            appendLine("JohnasCode ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}, ${BuildConfig.APP_VARIANT})")
             appendLine("Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT}), ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
             appendLine("Thread: ${thread.name}, uptime ${SystemClock.uptimeMillis() / 1000}s")
             appendLine()

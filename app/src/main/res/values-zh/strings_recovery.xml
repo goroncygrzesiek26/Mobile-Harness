@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="recovery_title">Mobile Harness 未能正常启动</string>
+    <string name="recovery_title">JohnasCode 未能正常启动</string>
     <string name="recovery_body">应用在启动时多次关闭或卡住。你的项目、文件、API 密钥和 Linux 运行环境仍保留在手机上。</string>
     <string name="recovery_try_again">重试</string>
     <string name="recovery_hide_chats">不加载聊天记录启动</string>

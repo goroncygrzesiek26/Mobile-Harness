@@ -2,7 +2,7 @@
 <resources>
     <string name="ws_agy_setup_title">Настройка Antigravity</string>
     <string name="ws_agy_connect_google">Подключите аккаунт Google</string>
-    <string name="ws_agy_connect_desc">PocketDev запускает официальный CLI agy от Google в своей частной среде Linux. Аутентификацию выполняет Google, а сохранённым сеансом управляет agy.</string>
+    <string name="ws_agy_connect_desc">JohnasCode запускает официальный CLI agy от Google в своей частной среде Linux. Аутентификацию выполняет Google, а сохранённым сеансом управляет agy.</string>
     <string name="ws_agy_starting_login">Запуск официального входа в Antigravity…</string>
     <string name="ws_agy_completing_signin">Завершение входа через Google…</string>
     <string name="ws_agy_signin_opened">Вход через Google открыт в браузере. Скопируйте одноразовый код, который появится после подтверждения.</string>
@@ -11,7 +11,7 @@
     <string name="ws_agy_complete_signin">Завершить вход</string>
     <string name="ws_agy_connected_as">Подключено как %1$s</string>
     <string name="ws_agy_google_connected">Аккаунт Google подключён</string>
-    <string name="ws_agy_auto_approval_warning">Для Antigravity включено автоматическое одобрение инструментов. Он может изменять файлы проекта и выполнять команды без подтверждения. Изменения можно просмотреть в PocketDev.</string>
+    <string name="ws_agy_auto_approval_warning">Для Antigravity включено автоматическое одобрение инструментов. Он может изменять файлы проекта и выполнять команды без подтверждения. Изменения можно просмотреть в JohnasCode.</string>
     <string name="ws_selected">Выбрано</string>
     <string name="ws_stack_included">включено</string>
     <string name="ws_bundles_included_offline">Все выбранные пакеты входят в это офлайн-приложение</string>
@@ -48,7 +48,7 @@
     <string name="ws_setup_expand_details">Развернуть сведения об установке</string>
     <string name="ws_jump_to_latest">К последним</string>
     <string name="ws_error_offline">Нет подключения к интернету</string>
-    <string name="ws_error_start_failed">Не удалось завершить запуск Mobile Harness</string>
+    <string name="ws_error_start_failed">Не удалось завершить запуск JohnasCode</string>
     <string name="ws_error_try_again_msg">Попробуйте ещё раз.</string>
     <string name="ws_setup_log_copied">Журнал установки скопирован</string>
     <string name="ws_copy_setup_logs">Скопировать журналы установки</string>
@@ -70,7 +70,7 @@
     <string name="ws_github_signin">Войти через GitHub</string>
     <string name="ws_github_starting">Запуск входа через GitHub…</string>
     <string name="ws_github_enter_code">Введите этот одноразовый код на странице GitHub, открытой в браузере.</string>
-    <string name="ws_github_tap_code">Нажмите на код, чтобы скопировать его. Mobile Harness подключится автоматически после подтверждения.</string>
+    <string name="ws_github_tap_code">Нажмите на код, чтобы скопировать его. JohnasCode подключится автоматически после подтверждения.</string>
     <string name="ws_github_new_code">Получить новый код</string>
     <string name="ws_github_select_repo">Выберите репозиторий</string>
     <string name="ws_github_refresh_repos">Обновить репозитории</string>
@@ -79,9 +79,9 @@
     <string name="ws_repo_public">Публичный</string>
     <string name="ws_disconnect">Отключить</string>
     <string name="ws_update_to">Обновить до %1$s</string>
-    <string name="ws_update_default_notes">Получите последние улучшения и исправления Mobile Harness.</string>
+    <string name="ws_update_default_notes">Получите последние улучшения и исправления JohnasCode.</string>
     <string name="ws_update_download_size">Размер загрузки: %1$s</string>
-    <string name="ws_update_allow_unknown_apps">Разрешите «Установку неизвестных приложений» для Mobile Harness. Без этого разрешения Android не установит обновление.</string>
+    <string name="ws_update_allow_unknown_apps">Разрешите «Установку неизвестных приложений» для JohnasCode. Без этого разрешения Android не установит обновление.</string>
     <string name="ws_update_downloading_progress">Загрузка %1$s / %2$s · %3$d%%</string>
     <string name="ws_update_downloading">Загрузка %1$s</string>
     <string name="ws_update_verified_installing">Загрузка проверена. Открывается установщик Android…</string>
@@ -149,7 +149,7 @@
     <string name="ws_project_files">Файлы проекта</string>
     <string name="ws_review_ai_changes">Проверьте всё, что изменил ИИ.</string>
     <string name="ws_no_changes_yet">Изменений пока нет</string>
-    <string name="ws_no_changes_desc">Попросите Mobile Harness обновить ваш проект.</string>
+    <string name="ws_no_changes_desc">Попросите JohnasCode обновить ваш проект.</string>
     <string name="ws_hide_diff">Скрыть построчные изменения</string>
     <string name="ws_tap_review_diff">Нажмите, чтобы просмотреть изменения</string>
     <string name="ws_undo_file">Отменить файл</string>

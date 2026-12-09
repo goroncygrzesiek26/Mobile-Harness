@@ -6,7 +6,7 @@
     <string name="git_commit_push_title">Commit και push</string>
     <string name="git_commit_push_description">Προσθέτει όλες τις αλλαγές, κάνει commit και στέλνει τον τρέχοντα κλάδο στο origin. Χρησιμοποιεί τον λογαριασμό GitHub που συνδέθηκε στις Ρυθμίσεις.</string>
     <string name="git_commit_message">Μήνυμα commit</string>
-    <string name="git_default_commit_message">Ενημέρωση από το Mobile Harness</string>
+    <string name="git_default_commit_message">Ενημέρωση από το JohnasCode</string>
     <string name="git_commit_push_action">Commit και push</string>
     <string name="git_push_started">Commit και push σε εξέλιξη… δείτε την πρόοδο στο τερματικό</string>
     <string name="git_push_done">Οι αλλαγές στάλθηκαν</string>

@@ -11,41 +11,41 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
-val PocketOrange = Color(0xFFF28C52)
-val PocketBlue = Color(0xFF8EA8FF)
-val PocketGreen = Color(0xFF69D69E)
-val PocketBackground = Color(0xFF0B0E14)
-val PocketSurface = Color(0xFF131821)
-val PocketSurfaceVariant = Color(0xFF1B222D)
-val PocketOutline = Color(0xFF2A3240)
+val PocketOrange = Color(0xFF38BDF8)
+val PocketBlue = Color(0xFF60A5FA)
+val PocketGreen = Color(0xFF22C55E)
+val PocketBackground = Color(0xFF090E14)
+val PocketSurface = Color(0xFF101720)
+val PocketSurfaceVariant = Color(0xFF16202C)
+val PocketOutline = Color(0xFF223042)
 
 private val DarkColors = darkColorScheme(
     primary = PocketOrange,
-    onPrimary = Color(0xFF241107),
-    primaryContainer = Color(0xFF42281D),
-    onPrimaryContainer = Color(0xFFFFDDCC),
+    onPrimary = Color(0xFF06131D),
+    primaryContainer = Color(0xFF0C2A3B),
+    onPrimaryContainer = Color(0xFFBAE6FD),
     secondary = PocketBlue,
-    onSecondary = Color(0xFF001F58),
+    onSecondary = Color(0xFF06162E),
     tertiary = PocketGreen,
-    onTertiary = Color(0xFF00391E),
+    onTertiary = Color(0xFF032312),
     background = PocketBackground,
     onBackground = Color(0xFFE6EDF3),
     surface = PocketSurface,
     onSurface = Color(0xFFE6EDF3),
     surfaceVariant = PocketSurfaceVariant,
-    onSurfaceVariant = Color(0xFF9AA0A6),
+    onSurfaceVariant = Color(0xFF8B9BB0),
     outline = PocketOutline,
-    outlineVariant = Color(0xFF333B4A),
+    outlineVariant = Color(0xFF1E2B3A),
 )
 
 private val LightColors = lightColorScheme(
-    primary = Color(0xFFD85A20),
+    primary = Color(0xFF0284C7),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFFFE0D2),
-    onPrimaryContainer = Color(0xFF451A08),
-    secondary = Color(0xFF3366CC),
+    primaryContainer = Color(0xFFE0F2FE),
+    onPrimaryContainer = Color(0xFF075985),
+    secondary = Color(0xFF2563EB),
     onSecondary = Color(0xFFFFFFFF),
-    tertiary = Color(0xFF1B8A5A),
+    tertiary = Color(0xFF16A34A),
     onTertiary = Color(0xFFFFFFFF),
     background = Color(0xFFF6F8FA),
     onBackground = Color(0xFF1F2328),

@@ -6,7 +6,7 @@
     <string name="git_commit_push_title">Commit &amp; push</string>
     <string name="git_commit_push_description">Stages every change, commits it and pushes the current branch to origin. Uses the GitHub account connected in Settings.</string>
     <string name="git_commit_message">Commit message</string>
-    <string name="git_default_commit_message">Update from Mobile Harness</string>
+    <string name="git_default_commit_message">Update from JohnasCode</string>
     <string name="git_commit_push_action">Commit &amp; push</string>
     <string name="git_push_started">Committing and pushing… see the terminal for progress</string>
     <string name="git_push_done">Changes pushed</string>

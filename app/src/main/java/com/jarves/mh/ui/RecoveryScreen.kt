@@ -94,6 +94,6 @@ fun RecoveryScreen(onTryAgain: () -> Unit) {
 
 private fun copyToClipboard(context: Context, text: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    clipboard.setPrimaryClip(ClipData.newPlainText("Mobile Harness crash report", text))
+    clipboard.setPrimaryClip(ClipData.newPlainText("JohnasCode crash report", text))
     Toast.makeText(context, context.getString(R.string.recovery_copied), Toast.LENGTH_SHORT).show()
 }

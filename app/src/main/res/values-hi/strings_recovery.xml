@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="recovery_title">Mobile Harness ठीक से शुरू नहीं हुआ</string>
+    <string name="recovery_title">JohnasCode ठीक से शुरू नहीं हुआ</string>
     <string name="recovery_body">शुरू होते समय ऐप कई बार बंद हुआ या अटक गया। आपके प्रोजेक्ट, फ़ाइलें, API कुंजियाँ और Linux रनटाइम फ़ोन पर सुरक्षित हैं।</string>
     <string name="recovery_try_again">फिर से कोशिश करें</string>
     <string name="recovery_hide_chats">चैट इतिहास के बिना शुरू करें</string>

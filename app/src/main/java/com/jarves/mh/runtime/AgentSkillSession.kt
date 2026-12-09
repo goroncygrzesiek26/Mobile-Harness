@@ -18,7 +18,7 @@ internal class AgentSkillSession private constructor(
         if (selected == null) return request
         val path = checkNotNull(skills[selected]) { "The selected skill is unavailable in this project." }
         val rea = if (selected == REA_SKILL) {
-            "\nUse the Mobile Harness REA MCP tools for supported static inspections of project files. Start with inspect_artifact with a path for APK or ZIP inventory. Desktop-only providers are available from Files."
+            "\nUse the JohnasCode REA MCP tools for supported static inspections of project files. Start with inspect_artifact with a path for APK or ZIP inventory. Desktop-only providers are available from Files."
         } else ""
         return "$request\n\nUse the selected skill. Read $path/SKILL.md and follow its relevant instructions.$rea"
     }

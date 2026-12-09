@@ -2,7 +2,7 @@
 <resources>
     <string name="ws_agy_setup_title">设置 Antigravity</string>
     <string name="ws_agy_connect_google">连接您的 Google 账号</string>
-    <string name="ws_agy_connect_desc">PocketDev 在其私有 Linux 环境中运行 Google 官方的 agy CLI。身份验证由 Google 处理，已保存的会话由 agy 管理。</string>
+    <string name="ws_agy_connect_desc">JohnasCode 在其私有 Linux 环境中运行 Google 官方的 agy CLI。身份验证由 Google 处理，已保存的会话由 agy 管理。</string>
     <string name="ws_agy_starting_login">正在启动 Antigravity 官方登录…</string>
     <string name="ws_agy_completing_signin">正在完成 Google 登录…</string>
     <string name="ws_agy_signin_opened">已在浏览器中打开 Google 登录。请复制批准后显示的一次性代码。</string>
@@ -11,7 +11,7 @@
     <string name="ws_agy_complete_signin">完成登录</string>
     <string name="ws_agy_connected_as">已连接为 %1$s</string>
     <string name="ws_agy_google_connected">Google 账号已连接</string>
-    <string name="ws_agy_auto_approval_warning">已为 Antigravity 启用工具自动批准。它可以在无需确认的情况下编辑项目文件并运行命令。所有更改仍可在 PocketDev 中审查。</string>
+    <string name="ws_agy_auto_approval_warning">已为 Antigravity 启用工具自动批准。它可以在无需确认的情况下编辑项目文件并运行命令。所有更改仍可在 JohnasCode 中审查。</string>
     <string name="ws_selected">已选择</string>
     <string name="ws_stack_included">已包含</string>
     <string name="ws_bundles_included_offline">所有选定的软件包均已包含在此离线版应用中</string>
@@ -48,7 +48,7 @@
     <string name="ws_setup_expand_details">展开设置详情</string>
     <string name="ws_jump_to_latest">跳到最新</string>
     <string name="ws_error_offline">您处于离线状态</string>
-    <string name="ws_error_start_failed">Mobile Harness 未能完成启动</string>
+    <string name="ws_error_start_failed">JohnasCode 未能完成启动</string>
     <string name="ws_error_try_again_msg">请重试。</string>
     <string name="ws_setup_log_copied">已复制设置日志</string>
     <string name="ws_copy_setup_logs">复制设置日志</string>
@@ -70,7 +70,7 @@
     <string name="ws_github_signin">使用 GitHub 登录</string>
     <string name="ws_github_starting">正在启动 GitHub 登录…</string>
     <string name="ws_github_enter_code">请在浏览器中打开的 GitHub 页面输入此一次性代码。</string>
-    <string name="ws_github_tap_code">点按代码即可复制。批准后 Mobile Harness 将自动连接。</string>
+    <string name="ws_github_tap_code">点按代码即可复制。批准后 JohnasCode 将自动连接。</string>
     <string name="ws_github_new_code">生成新代码</string>
     <string name="ws_github_select_repo">选择一个仓库</string>
     <string name="ws_github_refresh_repos">刷新仓库</string>
@@ -79,9 +79,9 @@
     <string name="ws_repo_public">公开</string>
     <string name="ws_disconnect">断开连接</string>
     <string name="ws_update_to">更新到 %1$s</string>
-    <string name="ws_update_default_notes">获取 Mobile Harness 的最新改进和修复。</string>
+    <string name="ws_update_default_notes">获取 JohnasCode 的最新改进和修复。</string>
     <string name="ws_update_download_size">下载大小：%1$s</string>
-    <string name="ws_update_allow_unknown_apps">请为 Mobile Harness 开启“安装未知应用”权限。没有此权限，Android 将无法安装更新。</string>
+    <string name="ws_update_allow_unknown_apps">请为 JohnasCode 开启“安装未知应用”权限。没有此权限，Android 将无法安装更新。</string>
     <string name="ws_update_downloading_progress">正在下载 %1$s / %2$s · %3$d%%</string>
     <string name="ws_update_downloading">正在下载 %1$s</string>
     <string name="ws_update_verified_installing">下载已验证。正在打开 Android 安装程序…</string>
@@ -149,7 +149,7 @@
     <string name="ws_project_files">项目文件</string>
     <string name="ws_review_ai_changes">审查 AI 所做的全部更改。</string>
     <string name="ws_no_changes_yet">暂无更改</string>
-    <string name="ws_no_changes_desc">让 Mobile Harness 更新您的项目。</string>
+    <string name="ws_no_changes_desc">让 JohnasCode 更新您的项目。</string>
     <string name="ws_hide_diff">隐藏逐行差异</string>
     <string name="ws_tap_review_diff">点按以查看差异</string>
     <string name="ws_undo_file">撤销文件</string>

@@ -6,7 +6,7 @@
     <string name="git_commit_push_title">إيداع ودفع</string>
     <string name="git_commit_push_description">يضيف كل التغييرات وينشئ إيداعًا ويدفع الفرع الحالي إلى origin. يستخدم حساب GitHub المتصل في الإعدادات.</string>
     <string name="git_commit_message">رسالة الإيداع</string>
-    <string name="git_default_commit_message">تحديث من Mobile Harness</string>
+    <string name="git_default_commit_message">تحديث من JohnasCode</string>
     <string name="git_commit_push_action">إيداع ودفع</string>
     <string name="git_push_started">جارٍ الإيداع والدفع… راجع الطرفية لمتابعة التقدم</string>
     <string name="git_push_done">تم دفع التغييرات</string>

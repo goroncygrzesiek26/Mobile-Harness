@@ -6,7 +6,7 @@
     <string name="git_commit_push_title">提交并推送</string>
     <string name="git_commit_push_description">暂存所有更改、提交并将当前分支推送到 origin。使用在设置中连接的 GitHub 账号。</string>
     <string name="git_commit_message">提交信息</string>
-    <string name="git_default_commit_message">来自 Mobile Harness 的更新</string>
+    <string name="git_default_commit_message">来自 JohnasCode 的更新</string>
     <string name="git_commit_push_action">提交并推送</string>
     <string name="git_push_started">正在提交并推送…可在终端查看进度</string>
     <string name="git_push_done">更改已推送</string>

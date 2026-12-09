@@ -6,7 +6,7 @@
     <string name="git_commit_push_title">Confirmar y enviar</string>
     <string name="git_commit_push_description">Prepara todos los cambios, crea un commit y envía la rama actual a origin. Usa la cuenta de GitHub conectada en Ajustes.</string>
     <string name="git_commit_message">Mensaje del commit</string>
-    <string name="git_default_commit_message">Actualización desde Mobile Harness</string>
+    <string name="git_default_commit_message">Actualización desde JohnasCode</string>
     <string name="git_commit_push_action">Confirmar y enviar</string>
     <string name="git_push_started">Creando commit y enviando… mira el terminal para ver el progreso</string>
     <string name="git_push_done">Cambios enviados</string>

@@ -405,7 +405,7 @@ class RuntimeInstaller(private val context: Context) {
             }
             installed[com.jarves.mh.model.AgentKind.DEEPSEEK_HARNESS]?.let { current ->
                 // DSH needs Android-specific filesystem patches. Only advertise the
-                // release validated and bundled with this PocketDev build; npm's
+                // release validated and bundled with this JohnasCode build; npm's
                 // latest tag may point at a source layout we cannot safely patch.
                 DSH_VERSION.takeIf { isVersionNewer(it, current) }?.let { compatible ->
                     put(com.jarves.mh.model.AgentKind.DEEPSEEK_HARNESS, AgentUpdateInfo(current, compatible))
@@ -554,7 +554,7 @@ class RuntimeInstaller(private val context: Context) {
         onProgress: suspend (RuntimeInstallProgress) -> Unit,
     ) {
         check(isSupportedDshVersion(expectedVersion)) {
-            "DeepSeek Harness $expectedVersion is not compatible with this PocketDev build"
+            "DeepSeek Harness $expectedVersion is not compatible with this JohnasCode build"
         }
         val quotedVersion = expectedVersion.replace(Regex("[^0-9A-Za-z.+-]"), "")
         check(quotedVersion == expectedVersion) { "Invalid DeepSeek Harness version" }
@@ -686,7 +686,7 @@ class RuntimeInstaller(private val context: Context) {
             (current == expectedVersion || isVersionNewer(current, expectedVersion))
         ) return@withLock
         check(expectedVersion == ALPHACODE_VERSION) {
-            "AlphaCode $expectedVersion is not pinned in this PocketDev build"
+            "AlphaCode $expectedVersion is not pinned in this JohnasCode build"
         }
         installAlphaCodeRelease(
             proot = runtime.proot,
@@ -815,7 +815,7 @@ class RuntimeInstaller(private val context: Context) {
 
     private fun applyDshAndroidCompatibility(dshRoot: File, version: String) {
         check(isSupportedDshVersion(version)) {
-            "DeepSeek Harness $version is not compatible with this PocketDev build"
+            "DeepSeek Harness $version is not compatible with this JohnasCode build"
         }
         val persistence = File(
             dshRoot,
@@ -852,7 +852,7 @@ class RuntimeInstaller(private val context: Context) {
         var source = file.readText()
         if (callAfter in source && importAfter in source) return
         check(callBefore in source && importBefore in source) {
-            "Installed DeepSeek Harness source is not compatible with this PocketDev build"
+            "Installed DeepSeek Harness source is not compatible with this JohnasCode build"
         }
         source = source.replace(importBefore, importAfter).replace(callBefore, callAfter)
         file.writeText(source)

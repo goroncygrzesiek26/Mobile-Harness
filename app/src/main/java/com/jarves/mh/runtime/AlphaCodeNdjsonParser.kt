@@ -106,10 +106,6 @@ object AlphaCodeNdjsonParser {
                 val detail = json.optString("detail", "").trim()
                 if (detail.isEmpty()) AlphaCodeEvent.Ignored else AlphaCodeEvent.Log("AlphaCode", detail)
             }
-            "upstream_provider" -> {
-                val provider = json.optString("provider", "").trim()
-                if (provider.isEmpty()) AlphaCodeEvent.Ignored else AlphaCodeEvent.Log("AlphaCode", "Upstream provider: $provider")
-            }
             "compaction" -> {
                 val saved = json.optLong("tokens_saved", 0L)
                 val detail = if (saved > 0L) "Compacted context (saved $saved tokens)" else "Compacted context"
@@ -140,6 +136,7 @@ object AlphaCodeNdjsonParser {
                 if (progress.isEmpty()) AlphaCodeEvent.Ignored else AlphaCodeEvent.Log("AlphaCode", progress)
             }
             "tokens",
+            "upstream_provider",
             "connection_type",
             "connection_phase",
             "memory_injected",

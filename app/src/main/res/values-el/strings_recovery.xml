@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="recovery_title">Το Mobile Harness δεν ξεκίνησε σωστά</string>
+    <string name="recovery_title">Το JohnasCode δεν ξεκίνησε σωστά</string>
     <string name="recovery_body">Η εφαρμογή έκλεισε ή πάγωσε αρκετές φορές κατά την εκκίνηση. Τα έργα, τα αρχεία, τα κλειδιά API και το περιβάλλον Linux παραμένουν στο τηλέφωνο.</string>
     <string name="recovery_try_again">Δοκιμή ξανά</string>
     <string name="recovery_hide_chats">Εκκίνηση χωρίς ιστορικό συνομιλιών</string>

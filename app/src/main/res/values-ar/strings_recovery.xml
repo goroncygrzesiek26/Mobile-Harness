@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="recovery_title">لم يبدأ Mobile Harness بشكل صحيح</string>
+    <string name="recovery_title">لم يبدأ JohnasCode بشكل صحيح</string>
     <string name="recovery_body">أُغلق التطبيق أو توقف عدة مرات أثناء التشغيل. مشاريعك وملفاتك ومفاتيح API وبيئة Linux ما زالت على هذا الهاتف.</string>
     <string name="recovery_try_again">إعادة المحاولة</string>
     <string name="recovery_hide_chats">البدء دون سجل المحادثات</string>

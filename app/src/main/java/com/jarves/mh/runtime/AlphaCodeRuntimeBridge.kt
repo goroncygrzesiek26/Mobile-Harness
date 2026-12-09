@@ -492,9 +492,13 @@ class AlphaCodeRuntimeBridge(
                     eventBus.emit(RuntimeEvent.RuntimeLog(sessionId, event.title, event.detail))
                 }
                 is AlphaCodeEvent.NonJson -> {
-                    diagnosticLines.addLast(event.line.take(200))
-                    while (diagnosticLines.size > 6) diagnosticLines.removeFirst()
-                    eventBus.emit(RuntimeEvent.RuntimeLog(sessionId, "AlphaCode", event.line.take(240)))
+                    if (!event.line.startsWith("proot info:", ignoreCase = true) &&
+                        !event.line.startsWith("proot warning:", ignoreCase = true)
+                    ) {
+                        diagnosticLines.addLast(event.line.take(200))
+                        while (diagnosticLines.size > 6) diagnosticLines.removeFirst()
+                        eventBus.emit(RuntimeEvent.RuntimeLog(sessionId, "AlphaCode", event.line.take(240)))
+                    }
                 }
                 AlphaCodeEvent.Ignored -> Unit
             }
