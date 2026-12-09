@@ -72,7 +72,11 @@ object CrashGuard {
     }
 
     fun lastCrashReport(context: Context): String? =
-        File(context.filesDir, CRASH_FILE).takeIf(File::isFile)?.readText()?.takeIf(String::isNotBlank)
+        File(context.filesDir, CRASH_FILE)
+            .takeIf(File::isFile)
+            ?.readText()
+            ?.takeIf(String::isNotBlank)
+            ?.let(LogRedactor::redact)
 
     /**
      * Moves saved chat transcripts aside without deleting them, so a transcript that breaks
@@ -93,13 +97,15 @@ object CrashGuard {
             .takeLast(10)
         prefs.edit().putString(KEY_CRASH_TIMES, times.joinToString(",")).commit()
         val trace = StringWriter().also { error.printStackTrace(PrintWriter(it)) }.toString()
-        val report = buildString {
-            appendLine("JohnasCode ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}, ${BuildConfig.APP_VARIANT})")
-            appendLine("Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT}), ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
-            appendLine("Thread: ${thread.name}, uptime ${SystemClock.uptimeMillis() / 1000}s")
-            appendLine()
-            append(trace.take(24_000))
-        }
+        val report = LogRedactor.redact(
+            buildString {
+                appendLine("JohnasCode ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}, ${BuildConfig.APP_VARIANT})")
+                appendLine("Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT}), ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
+                appendLine("Thread: ${thread.name}, uptime ${SystemClock.uptimeMillis() / 1000}s")
+                appendLine()
+                append(trace.take(24_000))
+            },
+        )
         File(context.filesDir, CRASH_FILE).writeText(report)
     }
 
