@@ -115,14 +115,14 @@ class ProviderApiClientTest {
     }
 
     @Test
-    fun openCodeGoRequestsCarrySessionAndMobileHarnessAgent() {
+    fun openCodeGoRequestsCarrySessionAndJohnasCodeAgent() {
         val headers = openCodeGoHeaders(
             "https://opencode.ai/inference/go/anthropic/v1/messages",
             sessionId = "ses_abc123",
         )
 
         assertEquals("ses_abc123", headers["x-opencode-session"])
-        assertTrue(headers.getValue("User-Agent").startsWith("MobileHarness/"))
+        assertTrue(headers.getValue("User-Agent").startsWith("JohnasCode/"))
     }
 
     @Test
