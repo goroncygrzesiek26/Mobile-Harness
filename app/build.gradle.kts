@@ -39,7 +39,7 @@ val generatedRuntimeAssets = layout.buildDirectory.dir("generated/runtime-assets
 
 val prepareOfflineRuntimeAssets = tasks.register<Sync>("prepareOfflineRuntimeAssets") {
     from(
-        runtimeBundleDir.file("johnascode-core-arm64-2026.12.1.tar.zst"),
+        runtimeBundleDir.file("johnascode-core-arm64-2026.12.2.tar.zst"),
         runtimeBundleDir.file("pocketdev-claude-arm64-2026.11.1.tar.zst"),
         runtimeBundleDir.file("pocketdev-android-arm64-2026.09.1.tar.zst"),
         runtimeBundleDir.file("pocketdev-dsh-arm64-2026.09.1.tar.zst"),

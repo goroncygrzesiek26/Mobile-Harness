@@ -762,6 +762,7 @@ class RuntimeInstaller(private val context: Context) {
 
     private fun isSupportedCoreToolsVersion(): Boolean = coreToolsMarker.readTextOrNull() in setOf(
         CORE_TOOLS_VERSION,
+        PREVIOUS_CORE_TOOLS_VERSION,
         LEGACY_CORE_TOOLS_VERSION,
     )
 
@@ -2272,7 +2273,8 @@ printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decis
         private const val ROOTFS_SHA256 = "a91d5a93010193712d346d761372b7c9db6dfcf093893161c64ca107f05914f2"
         private const val NODE_VERSION = "v24.19.0"
         private const val LANGUAGE_TOOLS_VERSION = "node-v24.19.0-python3-v1"
-        private const val CORE_TOOLS_VERSION = "core-bundle-2026.12.1"
+        private const val CORE_TOOLS_VERSION = "core-bundle-2026.12.2"
+        private const val PREVIOUS_CORE_TOOLS_VERSION = "core-bundle-2026.12.1"
         private const val LEGACY_CORE_TOOLS_VERSION = "core-bundle-2026.09.5"
         private const val SYSTEM_UPGRADE_VERSION = "ubuntu-maintenance-v1"
         private const val ANDROID_TOOLS_VERSION = "sdk36-build-tools35-gradle8.14.3-maven-2026.09"
@@ -2303,9 +2305,9 @@ printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decis
         private const val DSH_ANDROID_COMPATIBILITY_VERSION = "copyfile-excl-v1"
         private val CORE_BUNDLE = RuntimeBundle(
             label = "Core",
-            fileName = "johnascode-core-arm64-2026.12.1.tar.zst",
-            sha256 = "e4ce2002705b34c64a903c14efaf64599b7edf02752b632f2fbbbce5bd2b855d",
-            compressedBytes = 72_299_710L,
+            fileName = "johnascode-core-arm64-2026.12.2.tar.zst",
+            sha256 = "107b951876d4fad08ef4e45e1b6f2b54b672028d577db029f73b0e2267e603b0",
+            compressedBytes = 72_299_828L,
         )
         private const val CLAUDE_BUNDLED_VERSION = "2.1.316"
         private const val CLAUDE_GUEST_PATH = "/usr/local/bin/claude"
