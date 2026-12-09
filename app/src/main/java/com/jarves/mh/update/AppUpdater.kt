@@ -47,7 +47,13 @@ class AppUpdater(
             connection.setRequestProperty("Accept", "application/json")
             val code = connection.responseCode
             if (code !in 200..299) return null
-            val body = connection.inputStream.bufferedReader().use { it.readText() }
+            val bodyBytes = connection.inputStream.use { it.readBytes() }
+            val pinnedPublicKey = BuildConfig.APP_UPDATE_SIGNING_PUBLIC_KEY
+            if (pinnedPublicKey.isNotBlank()) {
+                val signature = connection.getHeaderField("X-Update-Signature").orEmpty()
+                if (!ManifestSignatureVerifier.verify(bodyBytes, signature, pinnedPublicKey)) return null
+            }
+            val body = bodyBytes.toString(Charsets.UTF_8)
             val root = JSONObject(body)
             val versionCode = root.optLong("versionCode")
             if (versionCode <= BuildConfig.VERSION_CODE) return null
@@ -56,11 +62,13 @@ class AppUpdater(
                 ?: root
             val url = artifact.optString("url").ifBlank { artifact.optString("apkUrl") }
             if (!url.startsWith("https://")) return null
+            val sha256 = artifact.optString("sha256").trim().lowercase()
+            if (!SHA256_HEX_REGEX.matches(sha256)) return null
             AppUpdateInfo(
                 versionCode = versionCode,
                 versionName = root.optString("versionName", versionCode.toString()),
                 apkUrl = url,
-                sha256 = artifact.optString("sha256").lowercase(),
+                sha256 = sha256,
                 sizeBytes = artifact.optLong("sizeBytes", -1L),
                 notes = root.optString("notes"),
             )
@@ -73,18 +81,31 @@ class AppUpdater(
         val directory = File(context.filesDir, "updates").also { it.mkdirs() }
         val partial = File(directory, "mobile-harness-${BuildConfig.APP_VARIANT}.apk.part")
         val target = File(directory, "mobile-harness-${BuildConfig.APP_VARIANT}.apk")
-        val connection = URL(info.apkUrl).openConnection() as HttpURLConnection
+        var existing = partial.takeIf(File::isFile)?.length() ?: 0L
+        if (info.sizeBytes > 0L && existing > info.sizeBytes) {
+            partial.delete()
+            existing = 0L
+        }
+        var connection = openApkConnection(info.apkUrl, existing)
         try {
-            connection.connectTimeout = 15_000
-            connection.readTimeout = 30_000
-            connection.instanceFollowRedirects = true
+            if (connection.responseCode == 416 && existing > 0L) {
+                connection.disconnect()
+                partial.delete()
+                existing = 0L
+                connection = openApkConnection(info.apkUrl, 0L)
+            }
             val code = connection.responseCode
             check(code in 200..299) { str(R.string.rt_update_download_failed, code) }
-            val total = connection.contentLengthLong.takeIf { it > 0 } ?: info.sizeBytes
+            val resumed = code == HttpURLConnection.HTTP_PARTIAL && existing > 0L
+            if (!resumed) {
+                partial.delete()
+                existing = 0L
+            }
+            val total = connection.contentLengthLong.takeIf { it >= 0L }?.plus(existing) ?: info.sizeBytes
             connection.inputStream.use { input ->
-                partial.outputStream().use { output ->
+                java.io.FileOutputStream(partial, resumed).use { output ->
                     val buffer = ByteArray(128 * 1024)
-                    var downloaded = 0L
+                    var downloaded = existing
                     while (true) {
                         val count = input.read(buffer)
                         if (count < 0) break
@@ -99,13 +120,24 @@ class AppUpdater(
         }
         if (info.sha256.isNotBlank()) {
             val actual = sha256(partial)
-            check(actual.equals(info.sha256, ignoreCase = true)) { str(R.string.rt_update_checksum_failed) }
+            if (!actual.equals(info.sha256, ignoreCase = true)) {
+                partial.delete()
+                error(str(R.string.rt_update_checksum_failed))
+            }
         }
         verifyApk(partial, info.versionCode)
         if (target.exists()) target.delete()
         check(partial.renameTo(target)) { str(R.string.rt_update_prepare_failed) }
         return target
     }
+
+    private fun openApkConnection(url: String, rangeOffset: Long): HttpURLConnection =
+        (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 15_000
+            readTimeout = 30_000
+            instanceFollowRedirects = true
+            if (rangeOffset > 0L) setRequestProperty("Range", "bytes=$rangeOffset-")
+        }
 
     @Suppress("DEPRECATION")
     private fun verifyApk(apk: File, expectedVersionCode: Long) {
@@ -150,4 +182,8 @@ class AppUpdater(
 
     private fun sha256(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256")
         .digest(bytes).joinToString("") { "%02x".format(it) }
+
+    companion object {
+        private val SHA256_HEX_REGEX = Regex("^[0-9a-f]{64}$")
+    }
 }

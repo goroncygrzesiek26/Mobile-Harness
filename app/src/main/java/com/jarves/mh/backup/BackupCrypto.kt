@@ -67,7 +67,7 @@ object BackupCrypto {
         } catch (_: EOFException) {
             throw InvalidBackupException("Not a JohnasCode backup")
         }
-        if (!magic.contentEquals(MAGIC)) throw InvalidBackupException("Not a Mobile Harness backup")
+        if (!magic.contentEquals(MAGIC)) throw InvalidBackupException("Not a JohnasCode backup")
         val version = data.readUnsignedByte()
         if (version > FORMAT_VERSION) throw NewerBackupException()
         val flags = data.readUnsignedByte()

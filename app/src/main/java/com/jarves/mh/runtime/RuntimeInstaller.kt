@@ -1526,14 +1526,8 @@ class RuntimeInstaller(private val context: Context) {
         downloads.mkdirs()
         val nodeFileName = "node-$NODE_VERSION-linux-arm64.tar.gz"
         val nodeBaseUrl = "https://nodejs.org/dist/$NODE_VERSION"
-        val checksum = fetchText("$nodeBaseUrl/SHASUMS256.txt")
-            .lineSequence()
-            .map(String::trim)
-            .firstOrNull { it.endsWith("  $nodeFileName") }
-            ?.substringBefore(' ')
-            ?: error("Node.js checksum was not found")
         val nodeArchive = File(downloads, nodeFileName)
-        downloadVerified("$nodeBaseUrl/$nodeFileName", nodeArchive, checksum) { downloaded, total ->
+        downloadVerified("$nodeBaseUrl/$nodeFileName", nodeArchive, NODE_ARM64_SHA256) { downloaded, total ->
             val ratio = if (total > 0) downloaded.toFloat() / total else 0f
             onProgress(
                 RuntimeInstallProgress(
@@ -2187,32 +2181,47 @@ printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decis
             return
         }
         var existing = temporary.takeIf(File::isFile)?.length() ?: 0L
-        val connection = URL(url).openConnection() as HttpURLConnection
-        connection.connectTimeout = 20_000
-        connection.readTimeout = 120_000
-        connection.instanceFollowRedirects = true
-        if (existing > 0L) connection.setRequestProperty("Range", "bytes=$existing-")
-        check(connection.responseCode in 200..299) { str(R.string.rt_install_download_failed_http, connection.responseCode) }
-        val resumed = connection.responseCode == HttpURLConnection.HTTP_PARTIAL && existing > 0L
-        if (!resumed) {
+        if (expectedBytes != null && existing > expectedBytes) {
             temporary.delete()
             existing = 0L
         }
-        val total = connection.contentLengthLong.takeIf { it >= 0L }?.plus(existing) ?: -1L
-        connection.inputStream.use { input ->
-            FileOutputStream(temporary, resumed).use { output ->
-                val buffer = ByteArray(128 * 1024)
-                var downloaded = existing
-                while (true) {
-                    val count = input.read(buffer)
-                    if (count < 0) break
-                    output.write(buffer, 0, count)
-                    downloaded += count
-                    onBytes(downloaded, total)
+        var connection = openDownloadConnection(url, existing)
+        try {
+            // If the server rejects our Range offset (HTTP 416), drop the stale partial file
+            // and restart cleanly from byte 0.
+            if (connection.responseCode == 416 && existing > 0L) {
+                connection.disconnect()
+                temporary.delete()
+                existing = 0L
+                connection = openDownloadConnection(url, 0L)
+            }
+            check(connection.responseCode in 200..299) {
+                str(R.string.rt_install_download_failed_http, connection.responseCode)
+            }
+            val resumed = connection.responseCode == HttpURLConnection.HTTP_PARTIAL && existing > 0L
+            if (!resumed) {
+                temporary.delete()
+                existing = 0L
+            }
+            val total = connection.contentLengthLong.takeIf { it >= 0L }?.plus(existing)
+                ?: expectedBytes
+                ?: -1L
+            connection.inputStream.use { input ->
+                FileOutputStream(temporary, resumed).use { output ->
+                    val buffer = ByteArray(128 * 1024)
+                    var downloaded = existing
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        output.write(buffer, 0, count)
+                        downloaded += count
+                        onBytes(downloaded, total)
+                    }
                 }
             }
+        } finally {
+            connection.disconnect()
         }
-        connection.disconnect()
         val actual = digest(temporary, algorithm)
         if (!actual.equals(expectedChecksum, ignoreCase = true)) {
             temporary.delete()
@@ -2221,6 +2230,14 @@ printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decis
         destination.delete()
         check(temporary.renameTo(destination)) { "Could not finish download" }
     }
+
+    private fun openDownloadConnection(url: String, rangeOffset: Long): HttpURLConnection =
+        (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 20_000
+            readTimeout = 120_000
+            instanceFollowRedirects = true
+            if (rangeOffset > 0L) setRequestProperty("Range", "bytes=$rangeOffset-")
+        }
 
     private fun fetchText(url: String): String {
         val connection = URL(url).openConnection() as HttpURLConnection
@@ -2272,6 +2289,8 @@ printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decis
         private const val ROOTFS_URL = "https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/$ROOTFS_FILE"
         private const val ROOTFS_SHA256 = "a91d5a93010193712d346d761372b7c9db6dfcf093893161c64ca107f05914f2"
         private const val NODE_VERSION = "v24.19.0"
+        /** Pinned official SHA-256 for node-v24.19.0-linux-arm64.tar.gz from nodejs.org. */
+        private const val NODE_ARM64_SHA256 = "d28c8a5bf0a808f0ed434a1dce8c54ae98f0371c0bd86ac58abc613f73e6643f"
         private const val LANGUAGE_TOOLS_VERSION = "node-v24.19.0-python3-v1"
         private const val CORE_TOOLS_VERSION = "core-bundle-2026.12.2"
         private const val PREVIOUS_CORE_TOOLS_VERSION = "core-bundle-2026.12.1"

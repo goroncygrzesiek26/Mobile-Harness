@@ -17,6 +17,7 @@ jobs:
       ROOTFS_URL: "https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/ubuntu-base-24.04.5-base-arm64.tar.gz"
       ROOTFS_SHA256: "a91d5a93010193712d346d761372b7c9db6dfcf093893161c64ca107f05914f2"
       NODE_VERSION: "v24.19.0"
+      NODE_SHA256: "d28c8a5bf0a808f0ed434a1dce8c54ae98f0371c0bd86ac58abc613f73e6643f"
       BUNDLE_NAME: "johnascode-core-arm64-2026.12.2.tar.zst"
       UPSTREAM_RELEASE_BASE: "https://github.com/techjarves/Mobile-Harness/releases/download/runtime-2026.09.4"
 
@@ -76,12 +77,13 @@ jobs:
             HOME=/root USER=root LANG=C.UTF-8 \
             PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
             NODE_VERSION="$NODE_VERSION" \
+            NODE_SHA256="$NODE_SHA256" \
             /bin/bash -lc '
               set -euo pipefail
               NODE_FILE="node-${NODE_VERSION}-linux-arm64.tar.gz"
               cd /tmp
               curl -fsSLO "https://nodejs.org/dist/${NODE_VERSION}/${NODE_FILE}"
-              curl -fsSL "https://nodejs.org/dist/${NODE_VERSION}/SHASUMS256.txt" | grep "  ${NODE_FILE}\$" | sha256sum -c -
+              echo "${NODE_SHA256}  ${NODE_FILE}" | sha256sum -c -
               mkdir -p /usr/local/lib/nodejs
               tar -xzf "${NODE_FILE}" -C /usr/local/lib/nodejs
               ln -sfn "node-${NODE_VERSION}-linux-arm64" /usr/local/lib/nodejs/current
