@@ -891,11 +891,11 @@ class RuntimeInstaller(private val context: Context) {
         onProgress(RuntimeInstallProgress(str(R.string.rt_install_removing_stack, stack.localizedLabel(context)), 0.1f, indeterminate = true))
         when (stack) {
             DevStack.WEB -> Unit
-            DevStack.PYTHON -> removePythonStack()
+            DevStack.PYTHON -> removePythonStack(runtime.proot, onProgress)
             DevStack.ANDROID -> removeAndroidStack()
             DevStack.CPP -> aptRemove(
                 runtime.proot,
-                listOf("build-essential", "gcc", "g++", "gcc-10", "g++-10", "make", "cmake", "gdb"),
+                listOf("build-essential", "gcc", "g++", "make", "cmake", "gdb"),
                 0.45f,
                 onProgress,
             )
@@ -916,22 +916,18 @@ class RuntimeInstaller(private val context: Context) {
         onProgress(RuntimeInstallProgress(str(R.string.rt_install_stack_removed, stack.localizedLabel(context)), 1f))
     }
 
-    private fun removePythonStack() {
-        listOf(
-            ".pocket-python-tools-version",
-            "usr/bin/python3",
-            "usr/bin/python3.8",
-            "usr/bin/pip",
-            "usr/bin/pip3",
-            "usr/lib/aarch64-linux-gnu/libpython3.8.so.1",
-            "usr/lib/aarch64-linux-gnu/libpython3.8.so.1.0",
-            "usr/lib/python3",
-            "usr/lib/python3.8",
-            "usr/local/lib/python3.8",
-            "usr/share/python3",
-            "usr/share/python-wheels",
-            "root/.cache/pip",
-        ).forEach { removePath(File(rootfs, it)) }
+    private suspend fun removePythonStack(
+        proot: File,
+        onProgress: suspend (RuntimeInstallProgress) -> Unit,
+    ) {
+        aptRemove(
+            proot,
+            listOf("python3-pip", "python3-venv", "python3-dev"),
+            0.45f,
+            onProgress,
+        )
+        removePath(File(rootfs, ".pocket-python-tools-version"))
+        removePath(File(rootfs, "root/.cache/pip"))
     }
 
     private fun removeAndroidStack() {
@@ -990,7 +986,13 @@ class RuntimeInstaller(private val context: Context) {
                 verifyGuest(proot, "node --version && npm --version", str(R.string.rt_install_verify_failed, "Node.js"))
             }
             DevStack.PYTHON -> {
-                installRuntimeOverlay(PYTHON_BUNDLE, str(R.string.rt_install_python), from, to, onProgress)
+                aptInstall(
+                    proot,
+                    listOf("python3", "python3-pip", "python3-venv", "python3-dev"),
+                    str(R.string.rt_install_python),
+                    from,
+                    onProgress,
+                )
                 runCatching {
                     verifyGuest(proot, "python3 --version && pip3 --version", str(R.string.rt_install_verify_failed, "Python"))
                 }.onFailure { error ->
@@ -1009,16 +1011,15 @@ class RuntimeInstaller(private val context: Context) {
             DevStack.CPP -> {
                 aptInstall(
                     proot,
-                    // Node 24's native addons (node-gyp) need C++20 and Python;
-                    // Ubuntu 20.04's default GCC 9 cannot build them.
-                    listOf("build-essential", "gcc-10", "g++-10", "python3", "cmake", "gdb"),
+                    // Ubuntu 24.04 ships GCC 13 in build-essential (full C++20/23 support for node-gyp).
+                    listOf("build-essential", "python3", "cmake", "gdb"),
                     str(R.string.rt_install_cpp),
                     from,
                     onProgress,
                 )
                 verifyGuest(
                     proot,
-                    "gcc --version && g++ --version && gcc-10 --version && g++-10 --version && python3 --version && make --version && cmake --version",
+                    "gcc --version && g++ --version && python3 --version && make --version && cmake --version",
                     str(R.string.rt_install_verify_failed, "C/C++"),
                 )
             }
@@ -1356,8 +1357,8 @@ class RuntimeInstaller(private val context: Context) {
     }
 
     private fun hasNativeAddonToolchain(targetRootfs: File): Boolean =
-        File(targetRootfs, "usr/bin/gcc-10").canExecute() &&
-            File(targetRootfs, "usr/bin/g++-10").canExecute() &&
+        File(targetRootfs, "usr/bin/gcc").canExecute() &&
+            File(targetRootfs, "usr/bin/g++").canExecute() &&
             File(targetRootfs, "usr/bin/python3").canExecute()
 
     private fun readDevStackState(): MutableMap<String, Boolean> {
@@ -1629,7 +1630,7 @@ class RuntimeInstaller(private val context: Context) {
     }
 
     /**
-     * Ubuntu 20.04 uses a merged-/usr layout. A partially extracted or upgraded
+     * Ubuntu 24.04 uses a merged-/usr layout. A partially extracted or upgraded
      * runtime can lose these top-level links while all readiness markers remain,
      * making every ELF executable misleadingly fail with ENOENT. Restore only
      * the known Ubuntu compatibility links and never replace real directories.
@@ -1792,11 +1793,10 @@ class RuntimeInstaller(private val context: Context) {
                 // Also protects any glibc helper Claude starts later.
                 put("GLIBC_TUNABLES", "glibc.pthread.rseq=0")
                 if (hasNativeAddonToolchain(rootfs)) {
-                    // node-gyp compiles native npm packages with $CC/$CXX and
-                    // Node 24 headers need C++20, which Ubuntu's default GCC 9 lacks.
-                    // It finds python3 on PATH; npm 11 rejects npm_config_python.
-                    put("CC", "/usr/bin/gcc-10")
-                    put("CXX", "/usr/bin/g++-10")
+                    // node-gyp compiles native npm packages with $CC/$CXX;
+                    // Ubuntu 24.04's default GCC 13 supports C++20/23 out of the box.
+                    put("CC", "/usr/bin/gcc")
+                    put("CXX", "/usr/bin/g++")
                 }
                 // agy otherwise replaces its own binary in the background on any
                 // run, moving users to an untested release behind the installed
@@ -2128,14 +2128,14 @@ printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decis
         private const val GITHUB_CLI_RELEASE_SHA256 = "ea4e7a581a32ccad6cc7923cb1576ac5859ba4b9a16ab22eb8f8a96e78e2e961"
         private const val LEGACY_README = "# Pocket Dev project\n\nThis project is managed locally on Android.\n"
         private const val LEGACY_INDEX = "<!doctype html><title>Pocket Dev</title><h1>Hello from Android</h1>\n"
-        private const val ROOTFS_VERSION = "ubuntu-20.04.5-arm64"
-        private const val ROOTFS_FILE = "ubuntu-base-20.04.5-base-arm64.tar.gz"
-        private const val ROOTFS_URL = "https://cdimage.ubuntu.com/ubuntu-base/releases/20.04/release/$ROOTFS_FILE"
-        private const val ROOTFS_SHA256 = "f9b999afb4c4b10193087ea8c11be36d688f19e609b05179b571f29357954b52"
+        private const val ROOTFS_VERSION = "ubuntu-24.04.5-arm64"
+        private const val ROOTFS_FILE = "ubuntu-base-24.04.5-base-arm64.tar.gz"
+        private const val ROOTFS_URL = "https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/$ROOTFS_FILE"
+        private const val ROOTFS_SHA256 = "a91d5a93010193712d346d761372b7c9db6dfcf093893161c64ca107f05914f2"
         private const val NODE_VERSION = "v24.19.0"
         private const val LANGUAGE_TOOLS_VERSION = "node-v24.19.0-python3-v1"
-        private const val CORE_TOOLS_VERSION = "core-bundle-2026.09.5"
-        private const val LEGACY_CORE_TOOLS_VERSION = "core-bundle-2026.09.4"
+        private const val CORE_TOOLS_VERSION = "core-bundle-2026.12.1"
+        private const val LEGACY_CORE_TOOLS_VERSION = "core-bundle-2026.09.5"
         private const val SYSTEM_UPGRADE_VERSION = "ubuntu-maintenance-v1"
         private const val ANDROID_TOOLS_VERSION = "sdk36-build-tools35-gradle8.14.3-maven-2026.09"
         private const val ANDROID_ASSET_BASE = "https://appdevforall.org/dev-assets/debug"
@@ -2165,9 +2165,9 @@ printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decis
         private const val DSH_ANDROID_COMPATIBILITY_VERSION = "copyfile-excl-v1"
         private val CORE_BUNDLE = RuntimeBundle(
             label = "Core",
-            fileName = "pocketdev-core-arm64-2026.09.5.tar.zst",
-            sha256 = "df0cf7251c74f82d424231e3804114a4ca66b16130eea9abab11e220dc7ac012",
-            compressedBytes = 72_185_773L,
+            fileName = "johnascode-core-arm64-2026.12.1.tar.zst",
+            sha256 = "e4ce2002705b34c64a903c14efaf64599b7edf02752b632f2fbbbce5bd2b855d",
+            compressedBytes = 72_299_710L,
         )
         private const val CLAUDE_BUNDLED_VERSION = "2.1.316"
         private const val CLAUDE_GUEST_PATH = "/usr/local/bin/claude"
@@ -2176,12 +2176,6 @@ printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decis
             fileName = "pocketdev-claude-arm64-2026.11.1.tar.zst",
             sha256 = "26316a6481983e5f42d362b4b6fdfa0441a1c27e9ddc74eb33fd4fcbba4fe3eb",
             compressedBytes = 116_997_995L,
-        )
-        private val PYTHON_BUNDLE = RuntimeBundle(
-            label = "Python",
-            fileName = "pocketdev-python-arm64-2026.09.2.tar.zst",
-            sha256 = "6b3f56f7743fec142bc045db3ea561ee83fe89af87c2799165ef60351164ef85",
-            compressedBytes = 55_419_626L,
         )
         private val ANDROID_BUNDLE = RuntimeBundle(
             label = "Android",

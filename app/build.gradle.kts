@@ -31,16 +31,15 @@ val hasUploadSigning = listOf(
     uploadKeyPassword,
 ).all { !it.isNullOrBlank() }
 val runtimeReleaseBaseUrl =
-    "https://github.com/techjarves/Mobile-Harness/releases/download/runtime-2026.09.4"
+    "https://github.com/goroncygrzesiek26/Mobile-Harness/releases/download/runtime-24.04.5"
 val appUpdateManifestUrl = ""
 val runtimeBundleDir = rootProject.layout.projectDirectory.dir("dist/runtime-bundles")
 val generatedRuntimeAssets = layout.buildDirectory.dir("generated/runtime-assets")
 
 val prepareOfflineRuntimeAssets = tasks.register<Sync>("prepareOfflineRuntimeAssets") {
     from(
-        runtimeBundleDir.file("pocketdev-core-arm64-2026.09.5.tar.zst"),
+        runtimeBundleDir.file("johnascode-core-arm64-2026.12.1.tar.zst"),
         runtimeBundleDir.file("pocketdev-claude-arm64-2026.11.1.tar.zst"),
-        runtimeBundleDir.file("pocketdev-python-arm64-2026.09.2.tar.zst"),
         runtimeBundleDir.file("pocketdev-android-arm64-2026.09.1.tar.zst"),
         runtimeBundleDir.file("pocketdev-dsh-arm64-2026.09.1.tar.zst"),
     )

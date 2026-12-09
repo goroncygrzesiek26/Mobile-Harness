@@ -4,16 +4,16 @@
   "minimumAndroidApi": 26,
   "bundles": {
     "core": {
-      "version": "2026.09.5",
-      "file": "pocketdev-core-arm64-2026.09.5.tar.zst",
-      "sha256": "df0cf7251c74f82d424231e3804114a4ca66b16130eea9abab11e220dc7ac012",
-      "compressedBytes": 72185773,
-      "uncompressedBytes": 369172480,
-      "base": "Ubuntu 20.04.5 ARM64",
+      "version": "2026.12.1",
+      "file": "johnascode-core-arm64-2026.12.1.tar.zst",
+      "sha256": "e4ce2002705b34c64a903c14efaf64599b7edf02752b632f2fbbbce5bd2b855d",
+      "compressedBytes": 72299710,
+      "uncompressedBytes": 389580800,
+      "base": "Ubuntu 24.04.5 LTS ARM64 (glibc 2.39)",
       "includes": [
         "Node.js 24.19.0",
         "npm 11.17.0",
-        "Git 2.25.1",
+        "Git 2.43",
         "No coding agents",
         "No optional language stacks"
       ]
@@ -26,14 +26,6 @@
       "uncompressedBytes": 328468480,
       "includes": ["Claude Code 2.1.316 ARM64", "Version marker"],
       "excludes": ["Authentication", "Settings", "Conversations", "Projects", "Device data"]
-    },
-    "python": {
-      "version": "2026.09.2",
-      "file": "pocketdev-python-arm64-2026.09.2.tar.zst",
-      "sha256": "6b3f56f7743fec142bc045db3ea561ee83fe89af87c2799165ef60351164ef85",
-      "compressedBytes": 55419626,
-      "uncompressedBytes": 42127360,
-      "includes": ["Python 3", "pip", "venv", "build tools"]
     },
     "android": {
       "version": "2026.09.1",

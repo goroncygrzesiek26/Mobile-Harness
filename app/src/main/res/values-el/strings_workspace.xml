@@ -24,7 +24,7 @@
     <string name="ws_stack_desc_cpp">Εγγενείς εφαρμογές και εργαλεία γραμμής εντολών</string>
     <string name="ws_stack_desc_php">Ιστότοποι PHP και έργα Laravel</string>
     <string name="ws_terminal_linux_title">Τερματικό Linux</string>
-    <string name="ws_terminal_linux_subtitle">Ubuntu 20.04 · PRoot Sandbox</string>
+    <string name="ws_terminal_linux_subtitle">Ubuntu 24.04 · PRoot Sandbox</string>
     <string name="ws_terminal_clear_output">Εκκαθάριση εξόδου</string>
     <string name="ws_terminal_previous_command">Προηγούμενη εντολή</string>
     <string name="ws_terminal_next_command">Επόμενη εντολή</string>
