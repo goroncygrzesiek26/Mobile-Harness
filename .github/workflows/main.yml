@@ -35,18 +35,8 @@ jobs:
       - name: Accept Android SDK licenses
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
 
-      - name: Run unit tests
-        run: ./gradlew :app:testOnlineDebugUnitTest --no-daemon
-
-      - name: Run Android Lint (report-only)
-        run: ./gradlew :app:lintOnlineDebug --no-daemon
-
-      - name: Run Detekt static analysis (non-blocking)
-        continue-on-error: true
-        run: ./gradlew :app:detekt --no-daemon
-
-      - name: Build Online Debug APK
-        run: ./gradlew :app:assembleOnlineDebug --no-daemon
+      - name: Run unit tests and build Online Debug APK
+        run: ./gradlew :app:testOnlineDebugUnitTest :app:assembleOnlineDebug --no-daemon
 
       - name: Upload Debug APK artifact
         uses: actions/upload-artifact@v4
@@ -54,6 +44,14 @@ jobs:
           name: johnascode-online-debug-apk
           path: app/build/outputs/apk/online/debug/*.apk
           if-no-files-found: error
+
+      - name: Run Android Lint (report-only)
+        continue-on-error: true
+        run: ./gradlew :app:lintOnlineDebug --no-daemon
+
+      - name: Run Detekt static analysis (non-blocking)
+        continue-on-error: true
+        run: ./gradlew :app:detekt --no-daemon
 
       - name: Upload Lint & Detekt reports
         if: always()
