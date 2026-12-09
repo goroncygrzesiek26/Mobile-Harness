@@ -69,16 +69,19 @@ internal class AgentSkillSession private constructor(
                     AgentKind.CLAUDE_CODE -> "/root/.claude/skills"
                     AgentKind.DEEPSEEK_HARNESS -> "/root/.agents/skills"
                     AgentKind.ANTIGRAVITY -> "/root/.gemini/config/skills"
+                    AgentKind.ALPHACODE -> "/root/.alphacode/skills"
                 }
                 val competing = when (kind) {
                     AgentKind.CLAUDE_CODE -> listOf(".claude/skills")
                     AgentKind.DEEPSEEK_HARNESS -> listOf(".agents/skills", ".dsh/skills")
                     AgentKind.ANTIGRAVITY -> listOf(".agents/skills", ".agent/skills")
+                    AgentKind.ALPHACODE -> listOf(".alphacode/skills", ".agents/skills")
                 }
                 val legacyPersonal = when (kind) {
                     AgentKind.CLAUDE_CODE -> emptyList()
                     AgentKind.DEEPSEEK_HARNESS -> listOf("root/.dsh/skills")
                     AgentKind.ANTIGRAVITY -> listOf("root/.gemini/antigravity-cli/skills", "root/.gemini/skills")
+                    AgentKind.ALPHACODE -> emptyList()
                 }
                 for (skill in enabled) {
                     if (skill.name == REA_SKILL && selected != REA_SKILL && !OnDeviceRea(context).skillInstalled()) continue
@@ -141,6 +144,16 @@ internal class AgentSkillSession private constructor(
                     AgentKind.DEEPSEEK_HARNESS -> {
                         File(staging, "dsh-mcp.yaml").writeText(deepSeekMcpOverlay(servers))
                         listOf("--patch", "$sessionPath/dsh-mcp.yaml")
+                    }
+                    AgentKind.ALPHACODE -> {
+                        val alphaCodeMcpPath = "/root/.alphacode/mcp.json"
+                        val existing = File(runtime.rootfs, alphaCodeMcpPath.removePrefix("/"))
+                            .takeIf(File::isFile)?.readText().orEmpty()
+                        val file = File(staging, "mcp.json").apply {
+                            writeText(mergeMcpConfigs(existing, servers))
+                        }
+                        binds += file to alphaCodeMcpPath
+                        emptyList()
                     }
                 }
                 val status = if (reaEnabled) statusFile(context, kind) else null

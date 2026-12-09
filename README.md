@@ -72,7 +72,7 @@ Mobile Harness unites modern **Jetpack Compose UI** with a self-contained **Ubun
   <tr>
     <td width="50%" valign="top">
       <h3>Autonomous Agent Coding</h3>
-      <p>Native integrations with Claude Code, DeepSeek Harness, and Antigravity CLI. Each agent has an isolated driver, settings, and resumable project conversations.</p>
+      <p>Native integrations with Claude Code, DeepSeek Harness, Antigravity CLI, and AlphaCode. Each agent has an isolated driver, settings, and resumable project conversations.</p>
     </td>
     <td width="50%" valign="top">
       <h3>Isolated Linux Subsystem</h3>
@@ -260,6 +260,7 @@ contract, setup, quota behavior, and troubleshooting.
 | **Claude Code** | Claude account or API-key providers | Included in Core | Existing Claude bridge and settings |
 | **DeepSeek Harness** | API-key providers | On demand | Existing DSH bridge and settings |
 | **Antigravity CLI** | Official Google OAuth flow | Version-pinned online download | Dedicated `agy` bridge, model, effort, and conversation IDs |
+| **AlphaCode** | Built-in free model (`alphax-free`) or API-key providers | Version-pinned static musl release (SHA-256 verified) | NDJSON bridge (`run --ndjson --stdin`), `--resume` sessions, fail-closed command gate |
 
 For Antigravity, select **Antigravity CLI**, install it, and tap **Sign in with Google**. Mobile Harness starts the official CLI login, opens the freshly generated Google URL in the system browser, and sends the returned one-time code back to that waiting process. The app does not embed Google login in a WebView and does not construct its own OAuth request.
 
@@ -285,7 +286,7 @@ flowchart TB
 
     subgraph Subsystem[" Private Linux Subsystem (PRoot ARM64) "]
         Ubuntu["Ubuntu 20.04 LTS Subsystem<br/>Rootless Userspace Environment"]
-        Agent["Agent Registry<br/>Claude • DeepSeek • Antigravity"]
+        Agent["Agent Registry<br/>Claude • DeepSeek • Antigravity • AlphaCode"]
         Tools["Development Toolchains<br/>Node.js • Git • Python • C++"]
         Workspace["Local Project Workspace<br/>Files • Git History • Checkpoints"]
     end
@@ -315,7 +316,7 @@ flowchart TB
 
 ### Core Runtime Components
 * **Base Environment**: Ubuntu 20.04 ARM64 verified rootfs
-* **Agent Engine**: Registry-selected, isolated drivers for Claude Code, DeepSeek Harness, and the official Antigravity CLI
+* **Agent Engine**: Registry-selected, isolated drivers for Claude Code, DeepSeek Harness, Antigravity CLI, and AlphaCode
 * **Native Tooling**: Node.js LTS, npm, Git, OpenSSL, curl, and GNU coreutils
 * **Process Virtualization**: PRoot user-space architecture emulation with zero kernel modifications
 

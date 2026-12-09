@@ -219,6 +219,7 @@
     <string name="provider_title_opencode_go">OpenCode Go</string>
     <string name="provider_title_nvidia">NVIDIA NIM</string>
     <string name="provider_title_custom">Custom API</string>
+    <string name="provider_title_alphacode_free">AlphaCode Free</string>
     <string name="provider_subtitle_claude">Pro, Max, Team or Enterprise</string>
     <string name="provider_subtitle_anthropic">Usage billed through Console</string>
     <string name="provider_subtitle_openrouter">Use your OpenRouter API key</string>
@@ -227,6 +228,10 @@
     <string name="provider_subtitle_opencode">Models through the OpenCode Zen gateway</string>
     <string name="provider_subtitle_opencode_go">Models through the OpenCode Go subscription</string>
     <string name="provider_subtitle_nvidia">OpenAI-compatible models hosted by NVIDIA</string>
+    <string name="provider_subtitle_alphacode_free">Built-in free model · no API key needed</string>
+    <string name="provider_alphacode_free_ready">AlphaCode Free is ready — no API key required.</string>
+    <string name="provider_endpoint_alphacode">AlphaCode will connect through this provider.</string>
+    <string name="provider_key_optional_placeholder">Optional — leave blank to use free tier</string>
     <string name="provider_gateway_protocol">Gateway protocol</string>
     <string name="provider_gateway_protocol_help">Pick the protocol your gateway speaks; DeepSeek Harness routes it directly.</string>
     <string name="provider_models_found">Found %1$d available models.</string>
@@ -264,9 +269,11 @@
     <string name="agent_title_claude">Claude Code</string>
     <string name="agent_title_deepseek">DeepSeek Harness</string>
     <string name="agent_title_antigravity">Antigravity CLI</string>
+    <string name="agent_title_alphacode">AlphaCode</string>
     <string name="agent_subtitle_claude">Anthropic’s coding agent · broad provider support</string>
     <string name="agent_subtitle_deepseek">Official DeepSeek coding agent · API-key providers</string>
     <string name="agent_subtitle_antigravity">Google’s official coding agent · Google account</string>
+    <string name="agent_subtitle_alphacode">Open-source Rust agent · free built-in model</string>
     <string name="projects_hero_title">Build from your phone</string><string name="projects_hero_desc">Chat, review changes, and preview your project.</string><string name="projects_quick_project">Quick project</string><string name="projects_new_project">New project</string><string name="projects_bring_existing">Bring an existing project</string><string name="projects_import_expanded">Import files or clone complete Git history</string><string name="projects_import_sources">ZIP file, Git repository, or GitHub</string><string name="projects_your_projects">Your projects</string><string name="projects_empty_title">No projects yet</string><string name="projects_empty_desc">Create a named project or start instantly with a Quick Project.</string><string name="projects_terminal">Terminal</string>
     <string name="agent_screen_title">AI Agent</string><string name="agent_status_testing">Testing…</string><string name="agent_status_attention">Attention</string><string name="agent_status_online">Online</string><string name="agent_status_not_tested">Not tested</string><string name="agent_provider_title">AI provider</string><string name="agent_custom_api_settings">Custom API settings</string><string name="agent_endpoint_protocol">Endpoint &amp; protocol</string><string name="agent_model_access">Model &amp; access</string><string name="agent_discovering">Discovering…</string><string name="agent_discover_models">Discover models</string><string name="agent_models_count">%1$d models</string><string name="agent_ai_model">AI model</string><string name="agent_select_model">Select or type a model ID</string><string name="agent_subscription_token">Subscription token</string><string name="agent_credentials">Credentials</string><string name="agent_test_connection">Test connection</string><string name="agent_runtime_updates">Runtime updates</string><string name="agent_updates_current">Installed agents stay current</string><string name="agent_check_updates">Check updates</string><string name="agent_security_footer">API keys encrypted in Android secure storage · Terminal is accessible from any project</string><string name="agent_approval_footer">Automatic tool approval · Runs inside the private Linux workspace</string>
     <string name="projects_importing">Importing…</string><string name="projects_zip_file">ZIP file</string><string name="projects_cloning">Cloning…</string><string name="projects_git_url">Git URL</string><string name="projects_github_account">GitHub · @%1$s</string><string name="projects_connect_github">Connect GitHub</string><string name="projects_browse_repositories">Browse public and private repositories</string><string name="projects_sign_in_repositories">Sign in to access your repositories</string>

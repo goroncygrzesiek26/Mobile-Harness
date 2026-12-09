@@ -954,7 +954,13 @@ private fun ConnectionSettings(
         }
     }
 
-    if (selectedKind.fixedBaseUrl) {
+    if (selectedKind == ProviderKind.ALPHACODE_FREE) {
+        Text(
+            stringResource(R.string.provider_alphacode_free_ready),
+            fontSize = 11.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    } else if (selectedKind.fixedBaseUrl) {
         Text(
             selectedKind.defaultBaseUrl,
             fontSize = 11.sp,
@@ -1066,7 +1072,8 @@ private fun ConnectionSettings(
     }
     Button(
         onClick = onValidate,
-        enabled = baseUrl.isNotBlank() && model.isNotBlank() && apiKey.isNotBlank() && !isDiscovering && !isValidating,
+        enabled = (selectedKind == ProviderKind.ALPHACODE_FREE || (baseUrl.isNotBlank() && model.isNotBlank() && (apiKey.isNotBlank() || selectedKind == ProviderKind.CUSTOM))) &&
+            !isDiscovering && !isValidating,
         modifier = Modifier.fillMaxWidth().height(52.dp),
     ) {
         if (isValidating) {

@@ -53,6 +53,7 @@ import com.jarves.mh.network.GitHubRepository
 import com.jarves.mh.runtime.ClaudeRuntimeBridge
 import com.jarves.mh.runtime.DshRuntimeBridge
 import com.jarves.mh.runtime.AgentRegistry
+import com.jarves.mh.runtime.AlphaCodeRuntimeBridge
 import com.jarves.mh.runtime.AgentUpdateInfo
 import com.jarves.mh.runtime.AntigravityAuthController
 import com.jarves.mh.runtime.AntigravityAuthState
@@ -449,7 +450,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _state.value.activeChatId?.let { preferences.saveAgentConversation(AgentKind.ANTIGRAVITY, projectId, it, id) }
         },
     )
-    private val agentRegistry = AgentRegistry.builtIns(claudeRuntime, dshRuntime, antigravityRuntime)
+    private val alphaCodeRuntime = AlphaCodeRuntimeBridge(
+        context = application,
+        secretFor = { profile -> vault.get(profile.kind.name) },
+        savedSessionId = { projectId ->
+            _state.value.activeChatId?.let { preferences.loadAgentConversation(AgentKind.ALPHACODE, projectId, it) }
+        },
+        saveSessionId = { projectId, id ->
+            _state.value.activeChatId?.let { preferences.saveAgentConversation(AgentKind.ALPHACODE, projectId, it, id) }
+        },
+    )
+    private val agentRegistry = AgentRegistry.builtIns(claudeRuntime, dshRuntime, antigravityRuntime, alphaCodeRuntime)
     private fun activeRuntime(): com.jarves.mh.runtime.RuntimeBridge = agentRegistry.require(_state.value.agentKind).runtime
     private val providerApi = ProviderApiClient(application)
     private fun appUpdater(): AppUpdater = AppUpdater(
@@ -614,6 +625,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         viewModelScope.launch { dshRuntime.events.collect(::onRuntimeEvent) }
         viewModelScope.launch { antigravityRuntime.events.collect(::onRuntimeEvent) }
+        viewModelScope.launch { alphaCodeRuntime.events.collect(::onRuntimeEvent) }
         viewModelScope.launch {
             antigravityAuthController.state.collect { auth ->
                 val previous = _state.value.antigravityAuth
@@ -1018,6 +1030,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 runCatching { claudeRuntime.stopActiveSession() }
                 runCatching { dshRuntime.stopActiveSession() }
                 runCatching { antigravityRuntime.stopActiveSession() }
+                runCatching { alphaCodeRuntime.stopActiveSession() }
             }
             if (!current.projectTerminalRunning) {
                 projectTerminalProcess?.takeIf(Process::isAlive)?.destroyForcibly()
@@ -2181,6 +2194,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         claudeRuntime.configureProjectRoot(projectId, rootPath)
         dshRuntime.configureProjectRoot(projectId, rootPath)
         antigravityRuntime.configureProjectRoot(projectId, rootPath)
+        alphaCodeRuntime.configureProjectRoot(projectId, rootPath)
     }
 
     init {
@@ -3013,6 +3027,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     suspend fun discoverModels(profile: ProviderProfile, secret: String): ModelDiscoveryResult {
+        if (profile.kind == ProviderKind.ALPHACODE_FREE) {
+            return ModelDiscoveryResult.Success(
+                listOf(
+                    com.jarves.mh.network.DiscoveredModel(
+                        id = "alphax-free",
+                        displayName = "AlphaCode Free (Auto)",
+                        isFree = true,
+                    ),
+                ),
+            )
+        }
         val key = secret.ifBlank { vault.get(profile.kind.name).orEmpty() }
         val headers = com.jarves.mh.model.parseCustomProviderHeaders(profile.customHeaders)
             ?: return ModelDiscoveryResult.Failure(str(R.string.provider_custom_headers_invalid))
@@ -3026,6 +3051,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         secret: String,
         models: List<com.jarves.mh.network.DiscoveredModel>,
     ): ConnectionValidation {
+        if (profile.kind == ProviderKind.ALPHACODE_FREE) {
+            return ConnectionValidation.Success(str(R.string.provider_alphacode_free_ready))
+        }
         val key = secret.ifBlank { vault.get(profile.kind.name).orEmpty() }
         val headers = com.jarves.mh.model.parseCustomProviderHeaders(profile.customHeaders)
             ?: return ConnectionValidation.Failure(str(R.string.provider_custom_headers_invalid))
@@ -3058,6 +3086,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
         val profile = _state.value.provider
+        if (profile.kind == ProviderKind.ALPHACODE_FREE) {
+            _state.update {
+                it.copy(
+                    apiPingStatus = ApiPingStatus.OK,
+                    apiPingMessage = str(R.string.provider_alphacode_free_ready),
+                )
+            }
+            return
+        }
         if (_state.value.agentKind == AgentKind.CLAUDE_CODE && profile.kind == ProviderKind.CLAUDE) {
             testClaudeSubscription(profile)
             return

@@ -889,6 +889,7 @@ fun AgentScreen(
                                     AgentKind.ANTIGRAVITY -> "Antigravity"
                                     AgentKind.DEEPSEEK_HARNESS -> "DeepSeek"
                                     AgentKind.CLAUDE_CODE -> "Claude Code"
+                                    AgentKind.ALPHACODE -> "AlphaCode"
                                 }
                                 Surface(
                                     shape = RoundedCornerShape(12.dp),
@@ -984,6 +985,7 @@ fun AgentScreen(
                                 AgentKind.CLAUDE_CODE -> R.string.agent_title_claude
                                 AgentKind.DEEPSEEK_HARNESS -> R.string.agent_title_deepseek
                                 AgentKind.ANTIGRAVITY -> R.string.agent_title_antigravity
+                                AgentKind.ALPHACODE -> R.string.agent_title_alphacode
                             },
                         )
                         Spacer(Modifier.height(8.dp))
@@ -1993,8 +1995,9 @@ private fun AgentProviderCard(
             Spacer(Modifier.height(12.dp))
             OutlinedButton(
                 onClick = onValidate,
-                enabled = (apiKey.isNotBlank() || selectedKind == ProviderKind.CUSTOM) && !isDiscovering && !isValidating &&
-                    (selectedKind == ProviderKind.CLAUDE || (baseUrl.isNotBlank() && model.isNotBlank())),
+                enabled = (apiKey.isNotBlank() || selectedKind == ProviderKind.CUSTOM || selectedKind == ProviderKind.ALPHACODE_FREE) &&
+                    !isDiscovering && !isValidating &&
+                    (selectedKind == ProviderKind.CLAUDE || selectedKind == ProviderKind.ALPHACODE_FREE || (baseUrl.isNotBlank() && model.isNotBlank())),
                 modifier = Modifier.fillMaxWidth().height(46.dp),
                 shape = RoundedCornerShape(13.dp),
                 border = BorderStroke(1.dp, PocketOrange.copy(alpha = 0.7f)),
@@ -2292,6 +2295,9 @@ private fun defaultModelsForProvider(kind: ProviderKind, context: android.conten
         DiscoveredModel("kimi-k2.6", "Kimi K2.6"),
         DiscoveredModel("moonshot-v1-8k", "Moonshot v1 8K"),
         DiscoveredModel("moonshot-v1-32k", "Moonshot v1 32K"),
+    )
+    ProviderKind.ALPHACODE_FREE -> listOf(
+        DiscoveredModel("alphax-free", "AlphaCode Free (Auto)", isFree = true),
     )
     else -> if (kind.defaultModel.isNotBlank()) listOf(
         DiscoveredModel(kind.defaultModel, context.getString(R.string.md_model_default, context.getString(kind.titleRes()), kind.defaultModel))

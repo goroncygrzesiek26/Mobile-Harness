@@ -293,8 +293,10 @@ class AppPreferences(private val context: Context) {
             storedModel == ProviderKind.ANTHROPIC.defaultModel
         val kind = when {
             agent == null -> storedKind ?: ProviderKind.ANTHROPIC
+            agent == AgentKind.ALPHACODE && !hasAgentProfile -> ProviderKind.ALPHACODE_FREE
             agent == AgentKind.DEEPSEEK_HARNESS && (!hasAgentProfile || legacyClaudeDefaultInDeepSeek) -> ProviderKind.DEEPSEEK
             storedKind != null && storedKind in providersForAgent(agent) -> storedKind
+            agent == AgentKind.ALPHACODE -> ProviderKind.ALPHACODE_FREE
             agent == AgentKind.DEEPSEEK_HARNESS -> ProviderKind.DEEPSEEK
             else -> ProviderKind.ANTHROPIC
         }

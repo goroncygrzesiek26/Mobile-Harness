@@ -911,6 +911,7 @@ internal object DshRouteMapper {
                 custom = DshCustomRoute(profile.dshApi.ifBlank { "anthropic-messages" }, profile.resolvedBaseUrl),
             )
             ProviderKind.CLAUDE -> throw IllegalArgumentException("Claude subscription login is not supported by DeepSeek Harness")
+            ProviderKind.ALPHACODE_FREE -> throw IllegalArgumentException("AlphaCode Free is only supported by AlphaCode")
         }
     }
 }

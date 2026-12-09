@@ -90,6 +90,7 @@ class RuntimeInstaller(private val context: Context) {
     private val devStacksFile = File(rootfs, ".pocket-dev-stacks.json")
     private val dshMarker = File(rootfs, ".pocket-dsh-version")
     private val agyMarker = File(rootfs, ".pocket-agy-version")
+    private val alphacodeMarker = File(rootfs, ".pocket-alphacode-version")
     private val githubCliMarker = File(rootfs, ".pocket-github-cli-version")
     private val dshAndroidCompatibilityMarker = File(rootfs, ".pocket-dsh-android-compat-version")
     private val macosMetadataRepairMarker = File(rootfs, ".pocket-macos-metadata-repair")
@@ -252,6 +253,7 @@ class RuntimeInstaller(private val context: Context) {
             com.jarves.mh.model.AgentKind.CLAUDE_CODE -> ensureClaudeInstalled(proot, 0.985f, onProgress)
             com.jarves.mh.model.AgentKind.DEEPSEEK_HARNESS -> ensureDshInstalled(proot, 0.985f, onProgress)
             com.jarves.mh.model.AgentKind.ANTIGRAVITY -> ensureAgyInstalled(proot, 0.985f, onProgress)
+            com.jarves.mh.model.AgentKind.ALPHACODE -> ensureAlphaCodeInstalled(proot, 0.985f, onProgress)
         }
         onProgress(RuntimeInstallProgress(str(R.string.rt_install_setup_complete), 1f))
         return InstalledRuntime(proot, rootfs)
@@ -270,6 +272,7 @@ class RuntimeInstaller(private val context: Context) {
             com.jarves.mh.model.AgentKind.CLAUDE_CODE -> ensureClaudeInstalled(runtime.proot, 0.05f, onProgress)
             com.jarves.mh.model.AgentKind.DEEPSEEK_HARNESS -> ensureDshInstalled(runtime.proot, 0.05f, onProgress)
             com.jarves.mh.model.AgentKind.ANTIGRAVITY -> ensureAgyInstalled(runtime.proot, 0.05f, onProgress)
+            com.jarves.mh.model.AgentKind.ALPHACODE -> ensureAlphaCodeInstalled(runtime.proot, 0.05f, onProgress)
         }
         onProgress(RuntimeInstallProgress(str(R.string.rt_install_ready, agent.localizedTitle(context)), 1f))
     }
@@ -289,6 +292,9 @@ class RuntimeInstaller(private val context: Context) {
             com.jarves.mh.model.AgentKind.ANTIGRAVITY -> isInstalled() &&
                 File(rootfs, AGY_GUEST_PATH.removePrefix("/")).canExecute() &&
                 !agyMarker.readTextOrNull().isNullOrBlank()
+            com.jarves.mh.model.AgentKind.ALPHACODE -> isInstalled() &&
+                File(rootfs, ALPHACODE_GUEST_PATH.removePrefix("/")).canExecute() &&
+                !alphacodeMarker.readTextOrNull().isNullOrBlank()
         }
     }
 
@@ -300,6 +306,8 @@ class RuntimeInstaller(private val context: Context) {
     }
 
     val agyVersion: String get() = agyMarker.readTextOrNull().orEmpty()
+
+    val alphacodeVersion: String get() = alphacodeMarker.readTextOrNull().orEmpty()
 
     val githubCliVersion: String get() = githubCliMarker.readTextOrNull().orEmpty()
 
@@ -377,6 +385,11 @@ class RuntimeInstaller(private val context: Context) {
             ?.trim()
             ?.takeIf { it.isNotEmpty() && File(rootfs, AGY_GUEST_PATH.removePrefix("/")).canExecute() }
             ?.let { put(com.jarves.mh.model.AgentKind.ANTIGRAVITY, it) }
+
+        alphacodeMarker.readTextOrNull()
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() && File(rootfs, ALPHACODE_GUEST_PATH.removePrefix("/")).canExecute() }
+            ?.let { put(com.jarves.mh.model.AgentKind.ALPHACODE, it) }
     }
 
     /** Checks each installed agent against its own authoritative release source. */
@@ -406,6 +419,11 @@ class RuntimeInstaller(private val context: Context) {
                         put(com.jarves.mh.model.AgentKind.ANTIGRAVITY, AgentUpdateInfo(current, latest))
                     }
             }
+            installed[com.jarves.mh.model.AgentKind.ALPHACODE]?.let { current ->
+                ALPHACODE_VERSION.takeIf { isVersionNewer(it, current) }?.let { pinned ->
+                    put(com.jarves.mh.model.AgentKind.ALPHACODE, AgentUpdateInfo(current, pinned))
+                }
+            }
         }
     }
 
@@ -419,6 +437,7 @@ class RuntimeInstaller(private val context: Context) {
             com.jarves.mh.model.AgentKind.CLAUDE_CODE -> updateClaude(runtime, expectedVersion, onProgress)
             com.jarves.mh.model.AgentKind.DEEPSEEK_HARNESS -> updateDsh(runtime, expectedVersion, onProgress)
             com.jarves.mh.model.AgentKind.ANTIGRAVITY -> updateAgy(runtime, expectedVersion, onProgress)
+            com.jarves.mh.model.AgentKind.ALPHACODE -> updateAlphaCode(runtime, expectedVersion, onProgress)
         }
         onProgress(RuntimeInstallProgress(str(R.string.rt_install_version_ready, agent.localizedTitle(context), expectedVersion), 1f, event = RuntimeInstallEvent.COMPLETED))
     }
@@ -642,6 +661,109 @@ class RuntimeInstaller(private val context: Context) {
             onProgress(progress.copy(
                 fraction = fraction + progress.fraction * (0.995f - fraction),
             ))
+        }
+    }
+
+    private suspend fun ensureAlphaCodeInstalled(
+        proot: File,
+        fraction: Float,
+        onProgress: suspend (RuntimeInstallProgress) -> Unit,
+    ) {
+        updateAlphaCode(InstalledRuntime(proot, rootfs), ALPHACODE_VERSION) { progress ->
+            onProgress(progress.copy(
+                fraction = fraction + progress.fraction * (0.995f - fraction),
+            ))
+        }
+    }
+
+    private suspend fun updateAlphaCode(
+        runtime: InstalledRuntime,
+        expectedVersion: String,
+        onProgress: suspend (RuntimeInstallProgress) -> Unit,
+    ) = alphacodeInstallMutex.withLock {
+        val current = alphacodeVersion
+        if (File(rootfs, ALPHACODE_GUEST_PATH.removePrefix("/")).canExecute() &&
+            (current == expectedVersion || isVersionNewer(current, expectedVersion))
+        ) return@withLock
+        check(expectedVersion == ALPHACODE_VERSION) {
+            "AlphaCode $expectedVersion is not pinned in this PocketDev build"
+        }
+        installAlphaCodeRelease(
+            proot = runtime.proot,
+            version = ALPHACODE_VERSION,
+            url = ALPHACODE_RELEASE_URL,
+            sha256 = ALPHACODE_RELEASE_SHA256,
+            onProgress = onProgress,
+        )
+    }
+
+    private suspend fun installAlphaCodeRelease(
+        proot: File,
+        version: String,
+        url: String,
+        sha256: String,
+        onProgress: suspend (RuntimeInstallProgress) -> Unit,
+    ) {
+        require(version.matches(ALPHACODE_VERSION_PATTERN)) { "Unexpected AlphaCode version" }
+        val archive = runtimeBundleDownloadFile(
+            downloads,
+            context.noBackupFilesDir,
+            "alphacode",
+            "alphacode-$version-linux-musl-aarch64.tar.gz",
+        )
+        val label = str(R.string.rt_install_downloading_version, "AlphaCode", version)
+        downloadVerified(
+            url = url,
+            destination = archive,
+            expectedHash = sha256,
+            algorithm = "SHA-256",
+            expectedBytes = ALPHACODE_RELEASE_BYTES.takeIf { version == ALPHACODE_VERSION },
+        ) { bytes, total ->
+            coroutineContext.ensureActive()
+            val ratio = if (total > 0L) bytes.toFloat() / total else 0f
+            onProgress(
+                RuntimeInstallProgress(
+                    message = label,
+                    fraction = ratio * 0.9f,
+                    downloadedBytes = bytes,
+                    totalBytes = total.takeIf { it > 0L },
+                    event = RuntimeInstallEvent.DOWNLOAD,
+                ),
+            )
+        }
+
+        val destination = File(rootfs, ALPHACODE_GUEST_PATH.removePrefix("/"))
+        destination.parentFile?.mkdirs()
+        val staged = File(destination.parentFile, ".alphacode-$version.installing")
+        val stagedMarker = File(alphacodeMarker.parentFile, ".pocket-alphacode-version.installing")
+        try {
+            var extracted = false
+            TarArchiveInputStream(GzipCompressorInputStream(BufferedInputStream(archive.inputStream()))).use { tar ->
+                while (true) {
+                    val entry = tar.nextEntry ?: break
+                    val cleanName = entry.name.removePrefix("./")
+                    if (entry.isFile && (cleanName == "alphacode" || cleanName.endsWith("/alphacode"))) {
+                        FileOutputStream(staged).use { output -> tar.copyTo(output) }
+                        extracted = true
+                        break
+                    }
+                }
+            }
+            check(extracted) { "AlphaCode release archive did not contain the expected binary" }
+            Os.chmod(staged.absolutePath, 0b111101101)
+            val verifyLabel = str(R.string.rt_install_update_verify_failed, "AlphaCode")
+            val stagedGuestPath = "${ALPHACODE_GUEST_PATH.substringBeforeLast('/')}/${staged.name}"
+            val reportedVersion = verifyGuest(proot, "$stagedGuestPath --version", verifyLabel)
+            check(reportedVersion.contains(version)) { verifyLabel }
+            coroutineContext.ensureActive()
+
+            stagedMarker.writeText(version)
+            Os.rename(staged.absolutePath, destination.absolutePath)
+            Os.rename(stagedMarker.absolutePath, alphacodeMarker.absolutePath)
+            archive.delete()
+        } finally {
+            staged.delete()
+            stagedMarker.delete()
         }
     }
 
@@ -1987,7 +2109,14 @@ printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decis
 
     companion object {
         const val AGY_GUEST_PATH = "/root/.local/bin/agy"
+        const val ALPHACODE_GUEST_PATH = "/usr/local/bin/alphacode"
         const val GITHUB_CLI_GUEST_PATH = "/root/.local/bin/gh"
+        internal const val ALPHACODE_VERSION = "1.1.39"
+        private const val ALPHACODE_RELEASE_URL = "https://github.com/dragonked2/alphacode/releases/download/v1.1.39/alphacode-linux-musl-aarch64.tar.gz"
+        private const val ALPHACODE_RELEASE_SHA256 = "d26a1a247283ab9c9dec99e6332e3011222d46d4928ee27bcf6aa65d6f000cd8"
+        private const val ALPHACODE_RELEASE_BYTES = 37_224_448L
+        private val ALPHACODE_VERSION_PATTERN = Regex("[0-9]+\\.[0-9]+\\.[0-9]+")
+        private val alphacodeInstallMutex = Mutex()
         internal const val AGY_MINIMUM_VERSION = "1.5.20"
         private const val AGY_RELEASE_URL = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.20-6722198040346624/linux-arm/cli_linux_arm64.tar.gz"
         private const val AGY_RELEASE_SHA512 = "03b1ead36217ab57eb10ab7ddeb2957133da12011b8b579786419a35c51a94757a66240af2cbd0e6de20a29020f9c8447d46baf8e812330f3f351e247f3755df"

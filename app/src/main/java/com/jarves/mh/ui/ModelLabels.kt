@@ -28,6 +28,7 @@ fun ProviderKind.titleRes(): Int = when (this) {
     ProviderKind.OPENCODE_GO -> R.string.provider_title_opencode_go
     ProviderKind.NVIDIA_NIM -> R.string.provider_title_nvidia
     ProviderKind.CUSTOM -> R.string.provider_title_custom
+    ProviderKind.ALPHACODE_FREE -> R.string.provider_title_alphacode_free
 }
 
 @StringRes
@@ -40,6 +41,7 @@ fun ProviderKind.subtitleRes(): Int = when (this) {
     ProviderKind.OPENCODE_ZEN -> R.string.provider_subtitle_opencode
     ProviderKind.OPENCODE_GO -> R.string.provider_subtitle_opencode_go
     ProviderKind.NVIDIA_NIM -> R.string.provider_subtitle_nvidia
+    ProviderKind.ALPHACODE_FREE -> R.string.provider_subtitle_alphacode_free
 }
 
 @StringRes
@@ -47,6 +49,7 @@ fun AgentKind.titleRes(): Int = when (this) {
     AgentKind.CLAUDE_CODE -> R.string.agent_title_claude
     AgentKind.DEEPSEEK_HARNESS -> R.string.agent_title_deepseek
     AgentKind.ANTIGRAVITY -> R.string.agent_title_antigravity
+    AgentKind.ALPHACODE -> R.string.agent_title_alphacode
 }
 
 @StringRes
@@ -54,6 +57,7 @@ fun AgentKind.subtitleRes(): Int = when (this) {
     AgentKind.CLAUDE_CODE -> R.string.agent_subtitle_claude
     AgentKind.DEEPSEEK_HARNESS -> R.string.agent_subtitle_deepseek
     AgentKind.ANTIGRAVITY -> R.string.agent_subtitle_antigravity
+    AgentKind.ALPHACODE -> R.string.agent_subtitle_alphacode
 }
 
 @StringRes

@@ -51,6 +51,15 @@ enum class ProviderKind(
         fixedProtocol = true,
     ),
     CUSTOM("Custom API", "Anthropic-compatible endpoint", ProviderProtocol.ANTHROPIC_GATEWAY, "", "", true),
+    ALPHACODE_FREE(
+        "AlphaCode Free",
+        "Built-in free model · no API key needed",
+        ProviderProtocol.OPENAI_CHAT,
+        "",
+        "alphax-free",
+        fixedBaseUrl = true,
+        fixedProtocol = true,
+    ),
 }
 
 /**
@@ -80,6 +89,12 @@ enum class AgentKind(
         "Antigravity CLI",
         "Google's official coding agent · Google account",
         "39.9 MB",
+    ),
+    ALPHACODE(
+        "alphacode",
+        "AlphaCode",
+        "Open-source Rust agent · free built-in model",
+        "35.5 MB",
     ),
     ;
 
@@ -142,6 +157,15 @@ fun providerProtocolForAgent(profile: ProviderProfile, agent: AgentKind): Provid
     }
 }
 
+/** Provider kinds usable with [AgentKind.ALPHACODE], starting with the zero-key free tier. */
+val ALPHACODE_PROVIDERS: List<ProviderKind> = listOf(
+    ProviderKind.ALPHACODE_FREE,
+    ProviderKind.LLM_ROUTER,
+    ProviderKind.DEEPSEEK,
+    ProviderKind.ANTHROPIC,
+    ProviderKind.CUSTOM,
+)
+
 /**
  * Provider choices shown for the selected coding agent. OpenCode Zen is no longer offered: its
  * gateway does not permit use from third-party clients. The enum entry stays so saved profiles
@@ -149,8 +173,11 @@ fun providerProtocolForAgent(profile: ProviderProfile, agent: AgentKind): Provid
  */
 fun providersForAgent(agent: AgentKind): List<ProviderKind> = when (agent) {
     AgentKind.DEEPSEEK_HARNESS -> ProviderKind.entries.filter { it in DEEPSEEK_HARNESS_PROVIDERS }
-    AgentKind.CLAUDE_CODE -> ProviderKind.entries.filterNot { it == ProviderKind.OPENCODE_ZEN }
+    AgentKind.CLAUDE_CODE -> ProviderKind.entries.filterNot {
+        it == ProviderKind.OPENCODE_ZEN || it == ProviderKind.ALPHACODE_FREE
+    }
     AgentKind.ANTIGRAVITY -> emptyList()
+    AgentKind.ALPHACODE -> ALPHACODE_PROVIDERS
 }
 
 data class ProviderProfile(

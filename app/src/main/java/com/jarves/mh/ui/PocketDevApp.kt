@@ -1574,6 +1574,7 @@ private const val CORE_RUNTIME_DOWNLOAD_MB = 69
 private const val CLAUDE_RUNTIME_DOWNLOAD_MB = 72
 private const val DSH_RUNTIME_DOWNLOAD_MB = 27
 private const val AGY_RUNTIME_DOWNLOAD_MB = 40
+private const val ALPHACODE_RUNTIME_DOWNLOAD_MB = 36
 private const val PYTHON_RUNTIME_DOWNLOAD_MB = 55
 private const val ANDROID_RUNTIME_DOWNLOAD_MB = 570
 
@@ -1617,6 +1618,7 @@ private fun toolchainDownloadSummary(selected: Set<DevStack>, agent: AgentKind):
             AgentKind.CLAUDE_CODE -> CLAUDE_RUNTIME_DOWNLOAD_MB
             AgentKind.DEEPSEEK_HARNESS -> DSH_RUNTIME_DOWNLOAD_MB
             AgentKind.ANTIGRAVITY -> AGY_RUNTIME_DOWNLOAD_MB
+            AgentKind.ALPHACODE -> ALPHACODE_RUNTIME_DOWNLOAD_MB
         } +
         (if (DevStack.PYTHON in selected) PYTHON_RUNTIME_DOWNLOAD_MB else 0) +
         (if (DevStack.ANDROID in selected) ANDROID_RUNTIME_DOWNLOAD_MB else 0)
@@ -1706,11 +1708,13 @@ private fun AgentChoiceRow(
         AgentKind.CLAUDE_CODE -> Color(0xFFD97757)
         AgentKind.DEEPSEEK_HARNESS -> Color(0xFF4D6BFE)
         AgentKind.ANTIGRAVITY -> Color(0xFF4285F4)
+        AgentKind.ALPHACODE -> Color(0xFF10B981)
     }
     val mark = when (agent) {
         AgentKind.CLAUDE_CODE -> "CC"
         AgentKind.DEEPSEEK_HARNESS -> "DS"
         AgentKind.ANTIGRAVITY -> "AG"
+        AgentKind.ALPHACODE -> "AC"
     }
     Row(
         modifier = Modifier
@@ -3113,6 +3117,7 @@ private fun providerTitleResource(provider: ProviderKind): Int = when (provider)
     ProviderKind.OPENCODE_GO -> R.string.provider_title_opencode_go
     ProviderKind.NVIDIA_NIM -> R.string.provider_title_nvidia
     ProviderKind.CUSTOM -> R.string.provider_title_custom
+    ProviderKind.ALPHACODE_FREE -> R.string.provider_title_alphacode_free
 }
 
 @StringRes
@@ -3125,6 +3130,7 @@ private fun providerSubtitleResource(provider: ProviderKind): Int = when (provid
     ProviderKind.OPENCODE_ZEN -> R.string.provider_subtitle_opencode
     ProviderKind.OPENCODE_GO -> R.string.provider_subtitle_opencode_go
     ProviderKind.NVIDIA_NIM -> R.string.provider_subtitle_nvidia
+    ProviderKind.ALPHACODE_FREE -> R.string.provider_subtitle_alphacode_free
 }
 
 @Composable
@@ -3143,6 +3149,7 @@ private fun ProviderChoiceRow(
         ProviderKind.OPENCODE_GO -> Color(0xFF0EA5E9)
         ProviderKind.NVIDIA_NIM -> Color(0xFF76B900)
         ProviderKind.CUSTOM -> PocketOrange
+        ProviderKind.ALPHACODE_FREE -> Color(0xFF10B981)
     }
     val mark = when (provider) {
         ProviderKind.CLAUDE -> "C"
@@ -3154,6 +3161,7 @@ private fun ProviderChoiceRow(
         ProviderKind.OPENCODE_GO -> "GO"
         ProviderKind.NVIDIA_NIM -> "NV"
         ProviderKind.CUSTOM -> "<>"
+        ProviderKind.ALPHACODE_FREE -> "AC"
     }
 
     Row(
@@ -3256,8 +3264,9 @@ private fun ProviderCredentialsStep(
     var showModels by rememberSaveable { mutableStateOf(false) }
     var modelSearch by rememberSaveable { mutableStateOf("") }
     val modelSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    // Custom API servers that are self-hosted (llama.cpp, LM Studio…) often need no key.
-    val hasKey = apiKey.isNotBlank() || hasStoredSecret || provider == ProviderKind.CUSTOM
+    // Custom API servers (llama.cpp, LM Studio…) and AlphaCode Free need no key.
+    val isAlphaCodeFree = provider == ProviderKind.ALPHACODE_FREE
+    val hasKey = apiKey.isNotBlank() || hasStoredSecret || provider == ProviderKind.CUSTOM || isAlphaCodeFree
     val filteredModels = remember(models, modelSearch) {
         val query = modelSearch.trim()
         if (query.isEmpty()) models else models.filter {
@@ -3408,6 +3417,8 @@ private fun ProviderCredentialsStep(
             Spacer(Modifier.height(5.dp))
             Text(
                 when {
+                    isAlphaCodeFree -> stringResource(R.string.provider_alphacode_free_ready)
+                    agentKind == AgentKind.ALPHACODE -> stringResource(R.string.provider_endpoint_alphacode)
                     agentKind == AgentKind.DEEPSEEK_HARNESS -> stringResource(R.string.provider_endpoint_deepseek)
                     provider.protocol.name.startsWith("OPENAI") -> stringResource(R.string.provider_endpoint_translate)
                     else -> stringResource(R.string.provider_endpoint_claude)
@@ -3422,18 +3433,20 @@ private fun ProviderCredentialsStep(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    OutlinedTextField(
-                        baseUrl,
-                        { onBaseUrl(it); status = null; statusDetails = null; models = emptyList() },
-                        label = { Text(stringResource(R.string.provider_base_url)) },
-                        supportingText = {
-                            if (provider.fixedBaseUrl) Text(stringResource(R.string.provider_fixed_by, stringResource(providerTitleResource(provider))))
-                        },
-                        readOnly = provider.fixedBaseUrl,
-                        enabled = !provider.fixedBaseUrl,
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    if (!isAlphaCodeFree) {
+                        OutlinedTextField(
+                            baseUrl,
+                            { onBaseUrl(it); status = null; statusDetails = null; models = emptyList() },
+                            label = { Text(stringResource(R.string.provider_base_url)) },
+                            supportingText = {
+                                if (provider.fixedBaseUrl) Text(stringResource(R.string.provider_fixed_by, stringResource(providerTitleResource(provider))))
+                            },
+                            readOnly = provider.fixedBaseUrl,
+                            enabled = !provider.fixedBaseUrl,
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                     if (agentKind == AgentKind.CLAUDE_CODE && provider == ProviderKind.CUSTOM) {
                         CustomProviderHeadersField(customHeaders) {
                             onCustomHeaders(it)
@@ -3449,9 +3462,22 @@ private fun ProviderCredentialsStep(
                         apiKey,
                         { onApiKey(it); status = null; statusDetails = null },
                         label = { Text(stringResource(R.string.provider_api_key)) },
-                        placeholder = { Text(stringResource(if (hasStoredSecret) R.string.provider_saved_key_placeholder else R.string.provider_enter_key)) },
+                        placeholder = {
+                            Text(
+                                stringResource(
+                                    when {
+                                        isAlphaCodeFree -> R.string.provider_key_optional_placeholder
+                                        hasStoredSecret -> R.string.provider_saved_key_placeholder
+                                        else -> R.string.provider_enter_key
+                                    },
+                                ),
+                            )
+                        },
                         supportingText = {
-                            if (hasStoredSecret && apiKey.isBlank()) Text(stringResource(R.string.provider_saved_key_ready))
+                            when {
+                                isAlphaCodeFree && apiKey.isBlank() -> Text(stringResource(R.string.provider_alphacode_free_ready))
+                                hasStoredSecret && apiKey.isBlank() -> Text(stringResource(R.string.provider_saved_key_ready))
+                            }
                         },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
@@ -3527,7 +3553,7 @@ private fun ProviderCredentialsStep(
                             isValidating = false
                         }
                     },
-                    enabled = baseUrl.isNotBlank() && model.isNotBlank() && hasKey && !isDiscovering && !isValidating,
+                    enabled = (isAlphaCodeFree || (baseUrl.isNotBlank() && model.isNotBlank())) && hasKey && !isDiscovering && !isValidating,
                     modifier = Modifier.fillMaxWidth().height(54.dp),
                 ) {
                     if (isValidating) {
