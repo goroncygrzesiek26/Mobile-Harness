@@ -11,13 +11,13 @@ jobs:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     env:
-      CORE_VERSION: "2026.12.1"
+      CORE_VERSION: "2026.12.2"
       RELEASE_TAG: "runtime-24.04.5"
       ROOTFS_FILE: "ubuntu-base-24.04.5-base-arm64.tar.gz"
       ROOTFS_URL: "https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/ubuntu-base-24.04.5-base-arm64.tar.gz"
       ROOTFS_SHA256: "a91d5a93010193712d346d761372b7c9db6dfcf093893161c64ca107f05914f2"
       NODE_VERSION: "v24.19.0"
-      BUNDLE_NAME: "johnascode-core-arm64-2026.12.1.tar.zst"
+      BUNDLE_NAME: "johnascode-core-arm64-2026.12.2.tar.zst"
       UPSTREAM_RELEASE_BASE: "https://github.com/techjarves/Mobile-Harness/releases/download/runtime-2026.09.4"
 
     steps:
