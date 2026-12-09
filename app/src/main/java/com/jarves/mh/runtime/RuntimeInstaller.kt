@@ -1657,12 +1657,40 @@ class RuntimeInstaller(private val context: Context) {
                     Os.symlink(destination, link.absolutePath)
                 }
             }
+            repairAbsoluteNodeSymlinks(targetRootfs)
             File(targetRootfs, "usr/bin/env").canExecute() &&
                 File(targetRootfs, "usr/bin/bash").canExecute() &&
                 File(targetRootfs, "lib/ld-linux-aarch64.so.1").exists()
         }.onFailure {
             android.util.Log.e("RuntimeInstaller", "Could not repair Linux compatibility links", it)
         }.getOrDefault(false)
+    }
+
+    /**
+     * Pre-built Core bundles may ship guest-absolute symlinks for Node.js
+     * (e.g. `/usr/local/lib/nodejs/current/bin/node`). Those resolve inside PRoot,
+     * but Android's JVM `File.exists()` / `canExecute()` follow them against the
+     * host root and return false. Rewrite them to equivalent relative links.
+     */
+    private fun repairAbsoluteNodeSymlinks(targetRootfs: File) {
+        val currentLink = File(targetRootfs, "usr/local/lib/nodejs/current").toPath()
+        if (java.nio.file.Files.isSymbolicLink(currentLink)) {
+            val target = java.nio.file.Files.readSymbolicLink(currentLink).toString()
+            if (target.startsWith("/usr/local/lib/nodejs/")) {
+                java.nio.file.Files.delete(currentLink)
+                Os.symlink(target.removePrefix("/usr/local/lib/nodejs/"), currentLink.toString())
+            }
+        }
+        listOf("node", "npm", "npx", "corepack").forEach { command ->
+            val binLink = File(targetRootfs, "usr/local/bin/$command").toPath()
+            if (java.nio.file.Files.isSymbolicLink(binLink)) {
+                val target = java.nio.file.Files.readSymbolicLink(binLink).toString()
+                if (target.startsWith("/usr/local/")) {
+                    java.nio.file.Files.delete(binLink)
+                    Os.symlink("../${target.removePrefix("/usr/local/")}", binLink.toString())
+                }
+            }
+        }
     }
 
     private fun isValidCoreRootfs(targetRootfs: File): Boolean =
