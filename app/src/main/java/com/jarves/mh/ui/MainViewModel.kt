@@ -3029,13 +3029,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     suspend fun discoverModels(profile: ProviderProfile, secret: String): ModelDiscoveryResult {
         if (profile.kind == ProviderKind.ALPHACODE_FREE) {
             return ModelDiscoveryResult.Success(
-                listOf(
+                models = listOf(
                     com.jarves.mh.network.DiscoveredModel(
                         id = "alphax-free",
                         displayName = "AlphaCode Free (Auto)",
                         isFree = true,
                     ),
                 ),
+                endpoint = "alphax-free",
             )
         }
         val key = secret.ifBlank { vault.get(profile.kind.name).orEmpty() }

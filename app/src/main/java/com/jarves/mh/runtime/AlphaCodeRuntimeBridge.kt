@@ -345,7 +345,7 @@ class AlphaCodeRuntimeBridge(
         stdinPrompt: String,
         sessionId: String,
         projectId: String,
-        extraBinds: List<String>,
+        extraBinds: List<Pair<File, String>>,
     ): AlphaCodeRunResult {
         val command = AlphaCodeCommandBuilder.build(
             guestWorkspacePath = guestWorkspacePath,
@@ -710,11 +710,9 @@ class AlphaCodeRuntimeBridge(
         runCatching {
             ContextCompat.startForegroundService(
                 context,
-                RuntimeExecutionService.startIntent(
-                    context = context,
-                    projectName = projectSlug,
-                    detail = AppStrings.get(context, R.string.rt_bridge_starting, "AlphaCode"),
-                ),
+                android.content.Intent(context, RuntimeExecutionService::class.java)
+                    .setAction(RuntimeExecutionService.ACTION_START)
+                    .putExtra(RuntimeExecutionService.EXTRA_PROJECT_NAME, projectSlug),
             )
         }
     }
@@ -731,11 +729,10 @@ class AlphaCodeRuntimeBridge(
         val projectName = activeProjectSlug ?: return
         runCatching {
             context.startService(
-                RuntimeExecutionService.progressIntent(
-                    context = context,
-                    projectName = projectName,
-                    detail = detail,
-                ),
+                android.content.Intent(context, RuntimeExecutionService::class.java)
+                    .setAction(RuntimeExecutionService.ACTION_PROGRESS)
+                    .putExtra(RuntimeExecutionService.EXTRA_PROJECT_NAME, projectName)
+                    .putExtra(RuntimeExecutionService.EXTRA_DETAIL, detail),
             )
         }
     }
@@ -745,13 +742,16 @@ class AlphaCodeRuntimeBridge(
         foregroundResultPosted = true
         runCatching {
             context.startService(
-                RuntimeExecutionService.finishIntent(
-                    context = context,
-                    completed = completed,
-                    projectName = projectName,
-                    detail = detail,
-                ),
+                android.content.Intent(context, RuntimeExecutionService::class.java)
+                    .setAction(
+                        if (completed) RuntimeExecutionService.ACTION_COMPLETE
+                        else RuntimeExecutionService.ACTION_FAILED,
+                    )
+                    .putExtra(RuntimeExecutionService.EXTRA_PROJECT_NAME, projectName)
+                    .putExtra(RuntimeExecutionService.EXTRA_DETAIL, detail),
             )
+        }.onFailure {
+            context.stopService(android.content.Intent(context, RuntimeExecutionService::class.java))
         }
     }
 
@@ -759,7 +759,12 @@ class AlphaCodeRuntimeBridge(
         if (foregroundResultPosted) return
         foregroundResultPosted = true
         runCatching {
-            context.startService(RuntimeExecutionService.cancelIntent(context))
+            context.startService(
+                android.content.Intent(context, RuntimeExecutionService::class.java)
+                    .setAction(RuntimeExecutionService.ACTION_CANCELLED),
+            )
+        }.onFailure {
+            context.stopService(android.content.Intent(context, RuntimeExecutionService::class.java))
         }
     }
 

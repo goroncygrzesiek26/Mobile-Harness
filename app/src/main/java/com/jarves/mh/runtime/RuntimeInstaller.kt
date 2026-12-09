@@ -715,7 +715,7 @@ class RuntimeInstaller(private val context: Context) {
         downloadVerified(
             url = url,
             destination = archive,
-            expectedHash = sha256,
+            expectedChecksum = sha256,
             algorithm = "SHA-256",
             expectedBytes = ALPHACODE_RELEASE_BYTES.takeIf { version == ALPHACODE_VERSION },
         ) { bytes, total ->
