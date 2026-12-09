@@ -1,0 +1,12 @@
+# Baseline Profile rules for JohnasCode cold-start hot path
+HSPLcom/jarves/mh/MainActivity;->**(**)**
+HSPLcom/jarves/mh/CrashGuard;->**(**)**
+HSPLcom/jarves/mh/LogRedactor;->**(**)**
+HSPLcom/jarves/mh/data/AppPreferences;->**(**)**
+HSPLcom/jarves/mh/data/ApiKeyVault;->**(**)**
+HSPLcom/jarves/mh/runtime/RuntimeInstaller;->validate()**
+HSPLcom/jarves/mh/runtime/RuntimeInstaller;->isInstalled()**
+HSPLcom/jarves/mh/runtime/RuntimeInstaller;->repair()**
+HSPLcom/jarves/mh/runtime/RuntimeSetupController;->restore(**)**
+HSPLcom/jarves/mh/ui/MainViewModel;->**(**)**
+HSPLcom/jarves/mh/ui/PocketDevAppKt;->**(**)**

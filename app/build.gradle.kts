@@ -34,6 +34,7 @@ val hasUploadSigning = listOf(
 val runtimeReleaseBaseUrl =
     "https://github.com/goroncygrzesiek26/Mobile-Harness/releases/download/runtime-24.04.5"
 val appUpdateManifestUrl = ""
+val appUpdateSigningPublicKey = providers.gradleProperty("appUpdateSigningPublicKey").orNull ?: ""
 val runtimeBundleDir = rootProject.layout.projectDirectory.dir("dist/runtime-bundles")
 val generatedRuntimeAssets = layout.buildDirectory.dir("generated/runtime-assets")
 
@@ -95,6 +96,7 @@ android {
 
         buildConfigField("boolean", "IS_PLAY_BUILD", playBuild.toString())
         buildConfigField("String", "PRIVACY_POLICY_URL", buildConfigString(privacyPolicyUrl))
+        buildConfigField("String", "APP_UPDATE_SIGNING_PUBLIC_KEY", buildConfigString(appUpdateSigningPublicKey))
 
         buildConfigField(
             "String",
@@ -132,7 +134,8 @@ android {
             )
         }
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             if (hasUploadSigning) {
                 signingConfig = signingConfigs.getByName("upload")
             }
@@ -253,6 +256,7 @@ tasks.withType(PackageAndroidArtifact::class.java)
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2025.02.00"))
     implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     implementation("androidx.activity:activity-compose:1.10.0")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
