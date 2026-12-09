@@ -1,0 +1,219 @@
+name: Build JohnasCode Ubuntu 24.04.5 Core Bundle
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-core-bundle:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    env:
+      CORE_VERSION: "2026.12.1"
+      RELEASE_TAG: "runtime-24.04.5"
+      ROOTFS_FILE: "ubuntu-base-24.04.5-base-arm64.tar.gz"
+      ROOTFS_URL: "https://cdimage.ubuntu.com/ubuntu-base/releases/24.04/release/ubuntu-base-24.04.5-base-arm64.tar.gz"
+      ROOTFS_SHA256: "a91d5a930101931712d346d761372b7c9db6dfcf093893161c64ca107f05914f2"
+      NODE_VERSION: "v24.19.0"
+      BUNDLE_NAME: "johnascode-core-arm64-2026.12.1.tar.zst"
+      UPSTREAM_RELEASE_BASE: "https://github.com/techjarves/Mobile-Harness/releases/download/runtime-2026.09.4"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install host packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zstd curl ca-certificates
+
+      - name: Download and verify Ubuntu 24.04.5 ARM64 base rootfs
+        run: |
+          mkdir -p "$RUNNER_TEMP/work" "$RUNNER_TEMP/out"
+          curl -fL --retry 3 -o "$RUNNER_TEMP/work/$ROOTFS_FILE" "$ROOTFS_URL"
+          echo "$ROOTFS_SHA256  $RUNNER_TEMP/work/$ROOTFS_FILE" | sha256sum -c -
+
+      - name: Build Ubuntu 24.04.5 Core rootfs
+        run: |
+          set -euo pipefail
+          ROOTFS="$RUNNER_TEMP/work/rootfs"
+          sudo rm -rf "$ROOTFS"
+          sudo mkdir -p "$ROOTFS"
+          sudo tar -xzf "$RUNNER_TEMP/work/$ROOTFS_FILE" -C "$ROOTFS"
+
+          # Mount virtual filesystems for clean chroot execution
+          sudo mount --bind /dev "$ROOTFS/dev"
+          sudo mount -t proc proc "$ROOTFS/proc"
+          sudo mount -t sysfs sysfs "$ROOTFS/sys"
+          cleanup() {
+            sudo umount -lf "$ROOTFS/sys" 2>/dev/null || true
+            sudo umount -lf "$ROOTFS/proc" 2>/dev/null || true
+            sudo umount -lf "$ROOTFS/dev" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          # Configure DNS for apt/curl inside chroot
+          printf 'nameserver 1.1.1.1\nnameserver 8.8.8.8\n' | sudo tee "$ROOTFS/etc/resolv.conf" > /dev/null
+
+          # Upgrade base packages and install required core tools
+          sudo chroot "$ROOTFS" /usr/bin/env -i \
+            HOME=/root USER=root LANG=C.UTF-8 \
+            PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            DEBIAN_FRONTEND=noninteractive \
+            /bin/bash -lc "
+              set -euo pipefail
+              apt-get update
+              apt-get -y upgrade
+              apt-get install -y --no-install-recommends \
+                git ca-certificates curl wget unzip zip xz-utils zstd
+              update-ca-certificates
+            "
+
+          # Install official Node.js ARM64 binary with SHA-256 verification
+          sudo chroot "$ROOTFS" /usr/bin/env -i \
+            HOME=/root USER=root LANG=C.UTF-8 \
+            PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            NODE_VERSION="$NODE_VERSION" \
+            /bin/bash -lc '
+              set -euo pipefail
+              NODE_FILE="node-${NODE_VERSION}-linux-arm64.tar.gz"
+              cd /tmp
+              curl -fsSLO "https://nodejs.org/dist/${NODE_VERSION}/${NODE_FILE}"
+              curl -fsSL "https://nodejs.org/dist/${NODE_VERSION}/SHASUMS256.txt" | grep "  ${NODE_FILE}\$" | sha256sum -c -
+              mkdir -p /usr/local/lib/nodejs
+              tar -xzf "${NODE_FILE}" -C /usr/local/lib/nodejs
+              ln -sfn "/usr/local/lib/nodejs/node-${NODE_VERSION}-linux-arm64" /usr/local/lib/nodejs/current
+              ln -sfn /usr/local/lib/nodejs/current/bin/node /usr/local/bin/node
+              ln -sfn /usr/local/lib/nodejs/current/bin/npm /usr/local/bin/npm
+              ln -sfn /usr/local/lib/nodejs/current/bin/npx /usr/local/bin/npx
+              rm -f "/tmp/${NODE_FILE}"
+            '
+
+          # Verify installed tools and merged-/usr layout inside chroot
+          sudo chroot "$ROOTFS" /usr/bin/env -i \
+            HOME=/root USER=root LANG=C.UTF-8 \
+            PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            /bin/bash -lc '
+              set -euo pipefail
+              cat /etc/os-release
+              ldd --version | head -n 1
+              node --version
+              npm --version
+              git --version
+              curl --version | head -n 1
+              test -L /bin
+              test -L /lib
+              test -L /sbin
+              test -e /lib/ld-linux-aarch64.so.1
+              test -x /usr/bin/env
+              test -x /usr/bin/bash
+            '
+
+          # Clean caches, logs, and write JohnasCode/PocketDev readiness markers
+          sudo chroot "$ROOTFS" /usr/bin/env -i \
+            HOME=/root USER=root LANG=C.UTF-8 \
+            PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            CORE_VERSION="$CORE_VERSION" \
+            /bin/bash -lc '
+              set -euo pipefail
+              apt-get clean
+              rm -rf /var/lib/apt/lists/* /var/cache/apt/* /tmp/* /var/tmp/*
+              rm -rf /root/.cache /root/.npm /root/.composer /root/.gradle/caches /root/.ssh
+              find /var/log -type f -delete
+              rm -f /etc/ssh/ssh_host_* /etc/machine-id /var/lib/dbus/machine-id /root/.bash_history /etc/resolv.conf
+              mkdir -p /workspace /opt/pocketdev /root/.gradle/init.d
+              printf "ubuntu-24.04.5-arm64\n" > /.pocket-rootfs-version
+              printf "core-bundle-%s\n" "$CORE_VERSION" > /.pocket-core-tools-version
+              printf "core-bundle-%s\n" "$CORE_VERSION" > /.pocket-runtime-ready
+              printf "ubuntu-maintenance-v1\n" > /.pocket-system-upgrade-version
+              printf "{\"WEB\":true,\"PYTHON\":false,\"CPP\":false,\"PHP\":false,\"ANDROID\":false}\n" > /.pocket-dev-stacks.json
+            '
+
+          cleanup
+          trap - EXIT
+
+          # Create deterministic zstd-compressed tarball
+          OUT_TAR="$RUNNER_TEMP/out/${BUNDLE_NAME%.zst}"
+          OUT_ZST="$RUNNER_TEMP/out/$BUNDLE_NAME"
+          sudo tar \
+            --exclude='._*' \
+            --exclude='.DS_Store' \
+            --sort=name \
+            --mtime='2026-12-09T00:00:00Z' \
+            --owner=0 --group=0 --numeric-owner \
+            -cf "$OUT_TAR" -C "$ROOTFS" .
+
+          UNCOMPRESSED_BYTES=$(stat -c%s "$OUT_TAR")
+          zstd -19 -T0 --rm "$OUT_TAR" -o "$OUT_ZST"
+          COMPRESSED_BYTES=$(stat -c%s "$OUT_ZST")
+          SHA256=$(sha256sum "$OUT_ZST" | awk '{print $1}')
+
+          echo "=== CORE BUNDLE METADATA ==="
+          echo "BUNDLE_NAME=$BUNDLE_NAME"
+          echo "SHA256=$SHA256"
+          echo "COMPRESSED_BYTES=$COMPRESSED_BYTES"
+          echo "UNCOMPRESSED_BYTES=$UNCOMPRESSED_BYTES"
+          {
+            echo "BUNDLE_NAME=$BUNDLE_NAME"
+            echo "SHA256=$SHA256"
+            echo "COMPRESSED_BYTES=$COMPRESSED_BYTES"
+            echo "UNCOMPRESSED_BYTES=$UNCOMPRESSED_BYTES"
+          } >> "$GITHUB_ENV"
+
+      - name: Smoke test extracted Core bundle in fresh chroot
+        run: |
+          set -euo pipefail
+          VERIFY_DIR="$RUNNER_TEMP/verify-rootfs"
+          sudo mkdir -p "$VERIFY_DIR"
+          sudo tar --use-compress-program=unzstd -xf "$RUNNER_TEMP/out/$BUNDLE_NAME" -C "$VERIFY_DIR"
+          sudo chroot "$VERIFY_DIR" /usr/bin/env -i \
+            HOME=/root USER=root LANG=C.UTF-8 \
+            PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            /bin/bash -lc '
+              set -euo pipefail
+              test "$(cat /.pocket-rootfs-version)" = "ubuntu-24.04.5-arm64"
+              node -e "console.log(\"node-ok\", process.version, process.arch)"
+              git --version
+            '
+          sudo rm -rf "$VERIFY_DIR"
+
+      - name: Mirror verified optional overlays (Claude, DSH, Android)
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/out"
+          mirror() {
+            local file="$1"
+            local expected_sha="$2"
+            curl -fL --retry 3 -o "$file" "$UPSTREAM_RELEASE_BASE/$file"
+            echo "$expected_sha  $file" | sha256sum -c -
+          }
+          mirror "pocketdev-claude-arm64-2026.11.1.tar.zst" "26316a6481983e5f42d362b4b6fdfa0441a1c27e9ddc74eb33fd4fcbba4fe3eb"
+          mirror "pocketdev-dsh-arm64-2026.09.1.tar.zst" "88e6a23ba74e1cd74a2c923b7e0d6bd78ba4b7e5f8a9b649f12bf4ffe158cce5"
+          mirror "pocketdev-android-arm64-2026.09.1.tar.zst" "01bea058ebcb17416d1eb08c0211b3782da3228eb3c8348eb3719f2d61dd3ec6"
+
+      - name: Publish runtime-24.04.5 GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          NOTES=$(cat <<EOF
+          JohnasCode Ubuntu 24.04.5 LTS ARM64 runtime bundles.
+
+          - **Core bundle**: \`${BUNDLE_NAME}\`
+          - **Base**: Ubuntu 24.04.5 LTS ARM64 (glibc 2.39)
+          - **Node.js**: ${NODE_VERSION}
+          - **SHA-256**: \`${SHA256}\`
+          - **Compressed bytes**: \`${COMPRESSED_BYTES}\`
+          - **Uncompressed bytes**: \`${UNCOMPRESSED_BYTES}\`
+          EOF
+          )
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/out/"*.tar.zst --clobber
+            gh release edit "$RELEASE_TAG" --notes "$NOTES"
+          else
+            gh release create "$RELEASE_TAG" "$RUNNER_TEMP/out/"*.tar.zst \
+              --title "JohnasCode Runtime 24.04.5 LTS (ARM64)" \
+              --notes "$NOTES"
+          fi
