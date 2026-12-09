@@ -2114,7 +2114,7 @@ printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decis
         internal const val ALPHACODE_VERSION = "1.1.39"
         private const val ALPHACODE_RELEASE_URL = "https://github.com/dragonked2/alphacode/releases/download/v1.1.39/alphacode-linux-musl-aarch64.tar.gz"
         private const val ALPHACODE_RELEASE_SHA256 = "d26a1a247283ab9c9dec99e6332e3011222d46d4928ee27bcf6aa65d6f000cd8"
-        private const val ALPHACODE_RELEASE_BYTES = 37_224_448L
+        private const val ALPHACODE_RELEASE_BYTES = 35_569_750L
         private val ALPHACODE_VERSION_PATTERN = Regex("[0-9]+\\.[0-9]+\\.[0-9]+")
         private val alphacodeInstallMutex = Mutex()
         internal const val AGY_MINIMUM_VERSION = "1.5.20"
