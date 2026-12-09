@@ -54,6 +54,9 @@
     <string name="ws_copy_setup_logs">复制设置日志</string>
     <string name="ws_open_internet_settings">打开网络设置</string>
     <string name="ws_try_again">重试</string>
+    <string name="ws_reinstall_runtime">重新安装运行环境</string>
+    <string name="ws_reinstall_runtime_confirm">这将下载并解压一个干净的 Linux 运行环境。你的项目、聊天记录和设置都会保留。</string>
+    <string name="ws_reinstall_runtime_action">重新安装</string>
     <string name="ws_collapse">收起</string>
     <string name="ws_expand">展开</string>
     <string name="ws_update_ready">新版本已就绪</string>

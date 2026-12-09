@@ -54,6 +54,9 @@
     <string name="ws_copy_setup_logs">Copiar registros de configuración</string>
     <string name="ws_open_internet_settings">Abrir ajustes de internet</string>
     <string name="ws_try_again">Reintentar</string>
+    <string name="ws_reinstall_runtime">Reinstalar entorno</string>
+    <string name="ws_reinstall_runtime_confirm">Esto descarga y descomprime un entorno Linux limpio. Tus proyectos, chats y ajustes se conservan.</string>
+    <string name="ws_reinstall_runtime_action">Reinstalar</string>
     <string name="ws_collapse">Contraer</string>
     <string name="ws_expand">Expandir</string>
     <string name="ws_update_ready">Hay una nueva actualización disponible</string>

@@ -368,6 +368,7 @@ fun PocketDevApp(viewModel: MainViewModel = viewModel()) {
             themeMode = state.themeMode,
             onToggleTheme = viewModel::toggleTheme,
             onRetry = viewModel::retryStartup,
+            onReinstall = viewModel::reinstallRuntime,
         )
         state.startupStage == StartupStage.MODEL_SETUP && state.agentKind == AgentKind.ANTIGRAVITY ->
             AntigravityOnboardingScreen(
@@ -2414,9 +2415,33 @@ private fun StartupErrorScreen(
     themeMode: AppThemeMode = AppThemeMode.DARK,
     onToggleTheme: () -> Unit = {},
     onRetry: () -> Unit,
+    onReinstall: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
+    var showReinstallConfirm by remember { mutableStateOf(false) }
+    val hasLogs = logs.isNotEmpty() || com.jarves.mh.runtime.RuntimeSetupController.hasLogFile(context)
+
+    if (showReinstallConfirm) {
+        AlertDialog(
+            onDismissRequest = { showReinstallConfirm = false },
+            title = { Text(stringResource(R.string.ws_reinstall_runtime)) },
+            text = { Text(stringResource(R.string.ws_reinstall_runtime_confirm)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showReinstallConfirm = false
+                        onReinstall()
+                    },
+                ) { Text(stringResource(R.string.ws_reinstall_runtime_action)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showReinstallConfirm = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -2459,11 +2484,13 @@ private fun StartupErrorScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
-            if (logs.isNotEmpty()) {
+            if (hasLogs) {
                 Spacer(Modifier.height(12.dp))
                 OutlinedButton(
                     onClick = {
-                        clipboard.setText(AnnotatedString(logs.joinToString("\n")))
+                        val rawLog = com.jarves.mh.runtime.RuntimeSetupController.fullLog(context)
+                            .ifBlank { logs.joinToString("\n") }
+                        clipboard.setText(AnnotatedString(com.jarves.mh.LogRedactor.redact(rawLog)))
                         Toast.makeText(context, context.getString(R.string.ws_setup_log_copied), Toast.LENGTH_SHORT).show()
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -2494,6 +2521,10 @@ private fun StartupErrorScreen(
                 }
             } else {
                 Button(onClick = onRetry, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ws_try_again)) }
+            }
+            Spacer(Modifier.height(8.dp))
+            TextButton(onClick = { showReinstallConfirm = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.ws_reinstall_runtime))
             }
         }
     }

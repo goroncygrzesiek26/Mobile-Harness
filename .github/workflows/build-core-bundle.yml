@@ -84,10 +84,10 @@ jobs:
               curl -fsSL "https://nodejs.org/dist/${NODE_VERSION}/SHASUMS256.txt" | grep "  ${NODE_FILE}\$" | sha256sum -c -
               mkdir -p /usr/local/lib/nodejs
               tar -xzf "${NODE_FILE}" -C /usr/local/lib/nodejs
-              ln -sfn "/usr/local/lib/nodejs/node-${NODE_VERSION}-linux-arm64" /usr/local/lib/nodejs/current
-              ln -sfn /usr/local/lib/nodejs/current/bin/node /usr/local/bin/node
-              ln -sfn /usr/local/lib/nodejs/current/bin/npm /usr/local/bin/npm
-              ln -sfn /usr/local/lib/nodejs/current/bin/npx /usr/local/bin/npx
+              ln -sfn "node-${NODE_VERSION}-linux-arm64" /usr/local/lib/nodejs/current
+              ln -sfn ../lib/nodejs/current/bin/node /usr/local/bin/node
+              ln -sfn ../lib/nodejs/current/bin/npm /usr/local/bin/npm
+              ln -sfn ../lib/nodejs/current/bin/npx /usr/local/bin/npx
               rm -f "/tmp/${NODE_FILE}"
             '
 
@@ -168,6 +168,18 @@ jobs:
           VERIFY_DIR="$RUNNER_TEMP/verify-rootfs"
           sudo mkdir -p "$VERIFY_DIR"
           sudo tar --use-compress-program=unzstd -xf "$RUNNER_TEMP/out/$BUNDLE_NAME" -C "$VERIFY_DIR"
+          # Verify Node.js symlinks are relative and resolve on the host filesystem (Android JVM File.exists() check)
+          for link in \
+            "usr/local/lib/nodejs/current" \
+            "usr/local/bin/node" \
+            "usr/local/bin/npm" \
+            "usr/local/bin/npx"; do
+            target="$(readlink "$VERIFY_DIR/$link")"
+            case "$target" in
+              /*) echo "ERROR: $link must be a relative symlink, got: $target" >&2; exit 1 ;;
+            esac
+          done
+          test -x "$VERIFY_DIR/usr/local/bin/node"
           sudo chroot "$VERIFY_DIR" /usr/bin/env -i \
             HOME=/root USER=root LANG=C.UTF-8 \
             PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \

@@ -54,6 +54,9 @@
     <string name="ws_copy_setup_logs">Αντιγραφή αρχείων καταγραφής ρύθμισης</string>
     <string name="ws_open_internet_settings">Άνοιγμα ρυθμίσεων διαδικτύου</string>
     <string name="ws_try_again">Δοκιμή ξανά</string>
+    <string name="ws_reinstall_runtime">Επανεγκατάσταση περιβάλλοντος εκτέλεσης</string>
+    <string name="ws_reinstall_runtime_confirm">Θα γίνει λήψη και αποσυμπίεση ενός καθαρού περιβάλλοντος Linux. Τα έργα, οι συνομιλίες και οι ρυθμίσεις σας διατηρούνται.</string>
+    <string name="ws_reinstall_runtime_action">Επανεγκατάσταση</string>
     <string name="ws_collapse">Σύμπτυξη</string>
     <string name="ws_expand">Ανάπτυξη</string>
     <string name="ws_update_ready">Μια νέα ενημέρωση είναι έτοιμη</string>

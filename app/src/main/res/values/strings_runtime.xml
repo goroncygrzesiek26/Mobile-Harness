@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="rt_install_incomplete">Core runtime setup is incomplete. Reopen JohnasCode to repair it.</string>
+    <string name="rt_install_incomplete">Core runtime setup is incomplete. Use the repair screen to fix it.</string>
     <string name="rt_install_unsupported_arch">Unsupported architecture: JohnasCode requires an ARM64 device or ARM64 emulator</string>
     <string name="rt_install_preparing_runtime">Preparing the private development runtime</string>
     <string name="rt_install_unpacking_core">Verifying and unpacking the Core runtime</string>

@@ -9,6 +9,7 @@ import android.content.Intent
 import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
+import com.jarves.mh.LogRedactor
 import com.jarves.mh.MainActivity
 import com.jarves.mh.R
 import com.jarves.mh.data.AppPreferences
@@ -158,13 +159,16 @@ object RuntimeSetupController {
             it.message.orEmpty().contains("dpkg was interrupted", true) ||
                 it.message.orEmpty().contains("dpkg --configure -a", true)
         }
-        val friendly = when {
-            offline -> AppStrings.get(context, R.string.rt_setup_offline)
-            interruptedDpkg -> AppStrings.get(context, R.string.rt_setup_dpkg_interrupted)
-            else -> error.message.orEmpty().lineSequence().lastOrNull { it.isNotBlank() }
-                ?.take(220)
-                ?: AppStrings.get(context, R.string.rt_setup_failed_generic)
-        }
+        val friendly = LogRedactor.redact(
+            when {
+                offline -> AppStrings.get(context, R.string.rt_setup_offline)
+                interruptedDpkg -> AppStrings.get(context, R.string.rt_setup_dpkg_interrupted)
+                else -> error.message.orEmpty().lineSequence().lastOrNull { it.isNotBlank() }
+                    ?.take(220)
+                    ?: AppStrings.get(context, R.string.rt_setup_failed_generic)
+            },
+        )
+        appendLog(context, "✕ $friendly")
         val current = mutableSnapshot.value
         set(
             context,
@@ -177,6 +181,18 @@ object RuntimeSetupController {
             ),
         )
     }
+
+    @Synchronized
+    fun recordDiagnostic(context: Context, message: String) {
+        val sanitized = sanitize(message)
+        if (sanitized.isBlank()) return
+        appendLog(context, "• $sanitized")
+        val current = mutableSnapshot.value
+        val updatedLogs = (current.logs + "• $sanitized").takeLast(MAX_LOG_LINES)
+        mutableSnapshot.value = current.copy(logs = updatedLogs)
+    }
+
+    fun hasLogFile(context: Context): Boolean = logFile(context).let { it.isFile && it.length() > 0L }
 
     @Synchronized
     fun cancelled(context: Context) {
@@ -192,7 +208,7 @@ object RuntimeSetupController {
         )
     }
 
-    fun fullLog(context: Context): String = logFile(context).readTailText(MAX_LOG_BYTES.toInt())
+    fun fullLog(context: Context): String = LogRedactor.redact(logFile(context).readTailText(MAX_LOG_BYTES.toInt()))
 
     private fun set(context: Context, value: RuntimeSetupSnapshot) {
         mutableSnapshot.value = value
@@ -228,7 +244,8 @@ object RuntimeSetupController {
         }
     }
 
-    private fun sanitize(line: String): String = line.filter { it == '\t' || it.code >= 32 }.take(500)
+    private fun sanitize(line: String): String =
+        LogRedactor.redact(line.filter { it == '\t' || it.code >= 32 }).take(500)
     private fun stateFile(context: Context) = File(context.filesDir, "setup/runtime-setup-state.json").apply { parentFile?.mkdirs() }
     private fun logFile(context: Context) = File(context.filesDir, "setup/runtime-setup.log")
     private fun JSONObject.optLongOrNull(name: String): Long? = if (has(name) && !isNull(name)) optLong(name) else null

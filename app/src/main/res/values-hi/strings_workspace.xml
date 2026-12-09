@@ -54,6 +54,9 @@
     <string name="ws_copy_setup_logs">सेटअप लॉग कॉपी करें</string>
     <string name="ws_open_internet_settings">इंटरनेट सेटिंग खोलें</string>
     <string name="ws_try_again">फिर से कोशिश करें</string>
+    <string name="ws_reinstall_runtime">रनटाइम फिर से इंस्टॉल करें</string>
+    <string name="ws_reinstall_runtime_confirm">यह एक साफ Linux रनटाइम डाउनलोड और अनपैक करेगा। आपके प्रोजेक्ट, चैट और सेटिंग्स सुरक्षित रहेंगे।</string>
+    <string name="ws_reinstall_runtime_action">फिर से इंस्टॉल करें</string>
     <string name="ws_collapse">छोटा करें</string>
     <string name="ws_expand">बड़ा करें</string>
     <string name="ws_update_ready">एक नया अपडेट तैयार है</string>

@@ -75,6 +75,81 @@ private data class RuntimeBundle(
     val compressedBytes: Long,
 )
 
+data class RuntimeValidationResult(
+    val missingConditions: List<String>,
+) {
+    val isValid: Boolean get() = missingConditions.isEmpty()
+}
+
+/**
+ * Pure read-only check of the merged-/usr Ubuntu 24.04 layout.
+ * Never mutates the filesystem; call [RuntimeInstaller.repair] to fix links.
+ */
+internal fun validateRootfsLayout(targetRootfs: File): List<String> {
+    if (!targetRootfs.isDirectory) return listOf("rootfs directory missing (${targetRootfs.name})")
+    val issues = mutableListOf<String>()
+    val links = mapOf(
+        "bin" to "usr/bin",
+        "lib" to "usr/lib",
+        "sbin" to "usr/sbin",
+    )
+    links.forEach { (name, destination) ->
+        val link = File(targetRootfs, name)
+        val path = link.toPath()
+        when {
+            java.nio.file.Files.isSymbolicLink(path) -> {
+                val actual = runCatching { java.nio.file.Files.readSymbolicLink(path).toString() }.getOrNull()
+                if (actual != destination) {
+                    issues += "rootfs /$name symlink points to '$actual' instead of '$destination'"
+                }
+            }
+            link.exists() -> {
+                if (!link.isDirectory) issues += "rootfs /$name is not a directory or symlink"
+            }
+            else -> issues += "rootfs /$name compatibility symlink missing"
+        }
+    }
+    if (!File(targetRootfs, "usr/bin/env").canExecute()) issues += "usr/bin/env missing or not executable"
+    if (!File(targetRootfs, "usr/bin/bash").canExecute()) issues += "usr/bin/bash missing or not executable"
+    if (!File(targetRootfs, "lib/ld-linux-aarch64.so.1").exists()) issues += "lib/ld-linux-aarch64.so.1 missing"
+    return issues
+}
+
+/**
+ * Pre-built Core bundles may ship guest-absolute symlinks for Node.js
+ * (e.g. `/usr/local/lib/nodejs/current/bin/node`). Those resolve inside PRoot,
+ * but Android's JVM `File.exists()` / `canExecute()` follow them against the
+ * host root and return false. Rewrite them to equivalent relative links.
+ *
+ * Returns the number of symlinks rewritten.
+ */
+internal fun repairAbsoluteNodeSymlinks(targetRootfs: File): Int {
+    var repaired = 0
+    val currentLink = File(targetRootfs, "usr/local/lib/nodejs/current").toPath()
+    if (java.nio.file.Files.isSymbolicLink(currentLink)) {
+        val target = java.nio.file.Files.readSymbolicLink(currentLink).toString()
+        if (target.startsWith("/usr/local/lib/nodejs/")) {
+            val relative = target.removePrefix("/usr/local/lib/nodejs/")
+            java.nio.file.Files.delete(currentLink)
+            java.nio.file.Files.createSymbolicLink(currentLink, java.nio.file.Paths.get(relative))
+            repaired++
+        }
+    }
+    listOf("node", "npm", "npx", "corepack").forEach { command ->
+        val binLink = File(targetRootfs, "usr/local/bin/$command").toPath()
+        if (java.nio.file.Files.isSymbolicLink(binLink)) {
+            val target = java.nio.file.Files.readSymbolicLink(binLink).toString()
+            if (target.startsWith("/usr/local/")) {
+                val relative = "../${target.removePrefix("/usr/local/")}"
+                java.nio.file.Files.delete(binLink)
+                java.nio.file.Files.createSymbolicLink(binLink, java.nio.file.Paths.get(relative))
+                repaired++
+            }
+        }
+    }
+    return repaired
+}
+
 class RuntimeInstaller(private val context: Context) {
     private val runtimeDir = File(context.filesDir, "runtime")
     private val rootfs = File(runtimeDir, "ubuntu")
@@ -99,22 +174,71 @@ class RuntimeInstaller(private val context: Context) {
     private fun str(@androidx.annotation.StringRes id: Int, vararg args: Any): String =
         AppStrings.get(context, id, *args)
 
-    fun isInstalled(): Boolean {
+    /**
+     * Pure read-only validation of the core runtime installation.
+     * Never mutates the filesystem; call [repair] or [ensureInstalled] to fix issues.
+     */
+    fun validate(): RuntimeValidationResult {
+        val missing = mutableListOf<String>()
         val proot = File(context.applicationInfo.nativeLibraryDir, "libproot.so")
-        val rootfsLayoutReady = ensureRootfsCompatibilityLinks()
+        if (!proot.canExecute()) missing += "libproot.so missing or not executable"
+        missing += validateRootfsLayout(rootfs)
+        val actualRootfsVersion = rootfsMarker.readTextOrNull()
+        if (actualRootfsVersion != ROOTFS_VERSION) {
+            missing += "rootfs marker mismatch (found=${actualRootfsVersion ?: "missing"}, expected=$ROOTFS_VERSION)"
+        }
+        val nodeFile = File(rootfs, "usr/local/bin/node")
+        if (!nodeFile.exists()) {
+            val nodePath = nodeFile.toPath()
+            val detail = if (java.nio.file.Files.isSymbolicLink(nodePath)) {
+                val target = runCatching { java.nio.file.Files.readSymbolicLink(nodePath).toString() }.getOrNull()
+                "usr/local/bin/node broken symlink (target=$target)"
+            } else {
+                "usr/local/bin/node missing"
+            }
+            missing += detail
+        }
         // Devices set up before staged toolchains keep working through the legacy marker;
         // fresh installs require the new core-tools marker instead.
         val legacyLanguageTools = languageToolsMarker.readTextOrNull() == LANGUAGE_TOOLS_VERSION
-        val coreToolsReady = File(rootfs, "usr/bin/git").exists() && isSupportedCoreToolsVersion()
-        val ready = rootfsLayoutReady &&
-            proot.canExecute() &&
-            File(rootfs, "usr/bin/bash").exists() &&
-            rootfsMarker.readTextOrNull() == ROOTFS_VERSION &&
-            File(rootfs, "usr/local/bin/node").exists() &&
-            (legacyLanguageTools || coreToolsReady) &&
-            coreReadyMarker.exists()
-        if (ready) repairLegacyMacosMetadata()
-        return ready
+        val gitExists = File(rootfs, "usr/bin/git").exists()
+        val coreToolsVersionOk = isSupportedCoreToolsVersion()
+        if (!legacyLanguageTools && !(gitExists && coreToolsVersionOk)) {
+            if (!gitExists) missing += "usr/bin/git missing"
+            if (!coreToolsVersionOk) {
+                missing += "core-tools marker mismatch (found=${coreToolsMarker.readTextOrNull() ?: "missing"}, expected=$CORE_TOOLS_VERSION)"
+            }
+        }
+        if (!coreReadyMarker.exists()) missing += ".pocket-runtime-ready marker missing"
+        return RuntimeValidationResult(missing)
+    }
+
+    fun isInstalled(): Boolean = validate().isValid
+
+    /**
+     * Performs safe, local, non-network repairs on an existing rootfs
+     * (compatibility symlinks, guest-absolute Node symlinks, legacy macOS metadata).
+     * Returns any validation conditions still missing after repair.
+     */
+    fun repair(): RuntimeValidationResult {
+        if (rootfs.isDirectory) {
+            ensureRootfsCompatibilityLinks(rootfs)
+            val preCheck = validate()
+            if (preCheck.isValid) repairLegacyMacosMetadata()
+            return preCheck
+        }
+        return validate()
+    }
+
+    /**
+     * Clears core readiness markers so the next [ensureInstalled] call downloads
+     * and unpacks a clean Core bundle while preserving `/root` and workspaces via
+     * [RootfsRepair.activate].
+     */
+    fun resetForReinstall() {
+        listOf(rootfsMarker, coreToolsMarker, coreReadyMarker, languageToolsMarker).forEach { marker ->
+            if (marker.exists()) marker.delete()
+        }
     }
 
     /**
@@ -134,7 +258,13 @@ class RuntimeInstaller(private val context: Context) {
 
     /** Returns the already verified runtime without performing network or update checks. */
     fun installedRuntime(): InstalledRuntime {
-        check(isInstalled()) { str(R.string.rt_install_incomplete) }
+        val validation = validate()
+        if (!validation.isValid) {
+            val details = validation.missingConditions.joinToString("; ")
+            android.util.Log.w("RuntimeInstaller", "Core runtime validation failed: $details")
+            RuntimeSetupController.recordDiagnostic(context, "Runtime validation failed: $details")
+            throw IllegalStateException(str(R.string.rt_install_incomplete))
+        }
         return InstalledRuntime(
             proot = File(context.applicationInfo.nativeLibraryDir, "libproot.so"),
             rootfs = rootfs,
@@ -215,13 +345,16 @@ class RuntimeInstaller(private val context: Context) {
         }
 
         check(ensureRootfsCompatibilityLinks()) { "Core runtime has an invalid Linux filesystem layout" }
+        repairLegacyMacosMetadata()
 
         migrateLegacyClaudeMarker()
         ensureSettingsAndHooks()
 
         // Node.js and Git are always available in the Core runtime. Python,
         // C/C++, PHP, and Android remain opt-in stacks during onboarding.
-        val coreNeeded = !File(rootfs, "usr/bin/git").exists() || !isSupportedCoreToolsVersion()
+        val coreNeeded = !File(rootfs, "usr/bin/git").exists() ||
+            !File(rootfs, "usr/local/bin/node").exists() ||
+            !isSupportedCoreToolsVersion()
         if (coreNeeded) {
             installNodeIfNeeded(proot, 0.58f, 0.66f, onProgress)
         }
@@ -1657,40 +1790,17 @@ class RuntimeInstaller(private val context: Context) {
                     Os.symlink(destination, link.absolutePath)
                 }
             }
-            repairAbsoluteNodeSymlinks(targetRootfs)
-            File(targetRootfs, "usr/bin/env").canExecute() &&
-                File(targetRootfs, "usr/bin/bash").canExecute() &&
-                File(targetRootfs, "lib/ld-linux-aarch64.so.1").exists()
+            val repairedLinks = repairAbsoluteNodeSymlinks(targetRootfs)
+            if (repairedLinks > 0) {
+                RuntimeSetupController.recordDiagnostic(
+                    context,
+                    "Repaired $repairedLinks guest-absolute Node.js symlink(s)",
+                )
+            }
+            validateRootfsLayout(targetRootfs).isEmpty()
         }.onFailure {
             android.util.Log.e("RuntimeInstaller", "Could not repair Linux compatibility links", it)
         }.getOrDefault(false)
-    }
-
-    /**
-     * Pre-built Core bundles may ship guest-absolute symlinks for Node.js
-     * (e.g. `/usr/local/lib/nodejs/current/bin/node`). Those resolve inside PRoot,
-     * but Android's JVM `File.exists()` / `canExecute()` follow them against the
-     * host root and return false. Rewrite them to equivalent relative links.
-     */
-    private fun repairAbsoluteNodeSymlinks(targetRootfs: File) {
-        val currentLink = File(targetRootfs, "usr/local/lib/nodejs/current").toPath()
-        if (java.nio.file.Files.isSymbolicLink(currentLink)) {
-            val target = java.nio.file.Files.readSymbolicLink(currentLink).toString()
-            if (target.startsWith("/usr/local/lib/nodejs/")) {
-                java.nio.file.Files.delete(currentLink)
-                Os.symlink(target.removePrefix("/usr/local/lib/nodejs/"), currentLink.toString())
-            }
-        }
-        listOf("node", "npm", "npx", "corepack").forEach { command ->
-            val binLink = File(targetRootfs, "usr/local/bin/$command").toPath()
-            if (java.nio.file.Files.isSymbolicLink(binLink)) {
-                val target = java.nio.file.Files.readSymbolicLink(binLink).toString()
-                if (target.startsWith("/usr/local/")) {
-                    java.nio.file.Files.delete(binLink)
-                    Os.symlink("../${target.removePrefix("/usr/local/")}", binLink.toString())
-                }
-            }
-        }
     }
 
     private fun isValidCoreRootfs(targetRootfs: File): Boolean =

@@ -54,6 +54,9 @@
     <string name="ws_copy_setup_logs">نسخ سجلات الإعداد</string>
     <string name="ws_open_internet_settings">فتح إعدادات الإنترنت</string>
     <string name="ws_try_again">حاول مرة أخرى</string>
+    <string name="ws_reinstall_runtime">إعادة تثبيت بيئة التشغيل</string>
+    <string name="ws_reinstall_runtime_confirm">سيؤدي هذا إلى تنزيل وفك ضغط بيئة Linux نظيفة. ستبقى مشاريعك ومحادثاتك وإعداداتك محفوظة.</string>
+    <string name="ws_reinstall_runtime_action">إعادة التثبيت</string>
     <string name="ws_collapse">طي</string>
     <string name="ws_expand">توسيع</string>
     <string name="ws_update_ready">يتوفر تحديث جديد</string>

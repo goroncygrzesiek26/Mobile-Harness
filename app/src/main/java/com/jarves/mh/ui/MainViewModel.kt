@@ -2224,7 +2224,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val installed = withContext(Dispatchers.IO) {
             // Upgrades from the old single-bundle layout keep every already-installed tool.
             installer.migrateLegacyToolMarkers()
-            installer.isInstalled().also { ready ->
+            val validation = installer.repair()
+            if (!validation.isValid) {
+                RuntimeSetupController.recordDiagnostic(
+                    getApplication(),
+                    "Startup validation failed: ${validation.missingConditions.joinToString("; ")}",
+                )
+            }
+            validation.isValid.also { ready ->
                 if (ready) {
                     installer.cleanupLegacyWorkspaceScaffolding()
                     runCatching { com.jarves.mh.backup.BackupManager.applyPendingHome(getApplication<Application>().filesDir) }
@@ -2268,7 +2275,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun retryStartup() {
-        if (installer.isInstalled()) viewModelScope.launch { initializeRuntime() } else {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { installer.repair() }
+            _state.update { it.copy(startupStage = StartupStage.SETUP_REQUIRED, startupError = null) }
+            startRuntimeSetup()
+        }
+    }
+
+    fun reinstallRuntime() {
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                RuntimeSetupController.recordDiagnostic(getApplication(), "Reinstalling core runtime on user request")
+                installer.resetForReinstall()
+            }
             _state.update { it.copy(startupStage = StartupStage.SETUP_REQUIRED, startupError = null) }
             startRuntimeSetup()
         }
@@ -2485,16 +2504,30 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     cause.message.orEmpty().contains("unable to resolve host", ignoreCase = true) ||
                     cause.message.orEmpty().contains("no address associated with hostname", ignoreCase = true)
             }
-        val message = if (isOffline) {
+        val rawMessage = if (isOffline) {
             str(R.string.vm_setup_offline)
         } else {
             error.message?.take(300) ?: str(R.string.vm_setup_generic_error)
+        }
+        val message = com.jarves.mh.LogRedactor.redact(rawMessage)
+        val missing = runCatching { installer.validate().missingConditions }.getOrDefault(emptyList())
+        RuntimeSetupController.recordDiagnostic(getApplication(), "Startup error: $message")
+        if (missing.isNotEmpty()) {
+            RuntimeSetupController.recordDiagnostic(
+                getApplication(),
+                "Missing runtime conditions: ${missing.joinToString("; ")}",
+            )
+        }
+        val diagnosticLines = buildList {
+            add("✕ $message")
+            if (missing.isNotEmpty()) add("• Missing: ${missing.joinToString("; ")}")
         }
         _state.update {
             it.copy(
                 startupStage = StartupStage.ERROR,
                 startupError = message,
                 startupErrorIsOffline = isOffline,
+                startupLogs = (it.startupLogs + diagnosticLines).takeLast(80),
             )
         }
     }
@@ -5507,6 +5540,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         currentTaskRequest = null,
                     )
                 }
+            }
+        }
+        if (event is RuntimeEvent.SessionFailed) {
+            val incompleteMessage = str(R.string.rt_install_incomplete)
+            if (event.reason == incompleteMessage || localizedFailureReason(event.reason) == incompleteMessage) {
+                showStartupError(IllegalStateException(incompleteMessage))
             }
         }
         if (terminalEventForActiveSession) {

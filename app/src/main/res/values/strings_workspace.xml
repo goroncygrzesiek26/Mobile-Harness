@@ -54,6 +54,9 @@
     <string name="ws_copy_setup_logs">Copy setup logs</string>
     <string name="ws_open_internet_settings">Open internet settings</string>
     <string name="ws_try_again">Try again</string>
+    <string name="ws_reinstall_runtime">Reinstall runtime</string>
+    <string name="ws_reinstall_runtime_confirm">This downloads and unpacks a clean Linux runtime. Your projects, chats, and settings are preserved.</string>
+    <string name="ws_reinstall_runtime_action">Reinstall</string>
     <string name="ws_collapse">Collapse</string>
     <string name="ws_expand">Expand</string>
     <string name="ws_update_ready">A new update is ready</string>

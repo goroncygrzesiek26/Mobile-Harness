@@ -54,6 +54,9 @@
     <string name="ws_copy_setup_logs">Скопировать журналы установки</string>
     <string name="ws_open_internet_settings">Открыть настройки интернета</string>
     <string name="ws_try_again">Повторить</string>
+    <string name="ws_reinstall_runtime">Переустановить среду</string>
+    <string name="ws_reinstall_runtime_confirm">Будет загружена и распакована чистая среда Linux. Ваши проекты, чаты и настройки сохранятся.</string>
+    <string name="ws_reinstall_runtime_action">Переустановить</string>
     <string name="ws_collapse">Свернуть</string>
     <string name="ws_expand">Развернуть</string>
     <string name="ws_update_ready">Доступно новое обновление</string>
